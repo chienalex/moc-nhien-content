@@ -1545,6 +1545,101 @@
     openToolObj(collageTool(imgs));
   });
 
+  /* ================= CHỈNH DÁNG / MẶT TỰ ĐỘNG (nhận diện cơ thể) ================= */
+  function autoTool(kind) {
+    return () => {
+      const src = S.preview, w = src.width, h = src.height;
+      const F = { w, h, dx: new Float32Array(w * h), dy: new Float32Array(w * h) };
+      const canvas = mk(w, h), cctx = ctxOf(canvas);
+      cctx.putImageData(src, 0, 0);
+      const FEAT = kind === 'face' ? BODY.FACE_FEATURES : BODY.BODY_FEATURES;
+      const vals = {};
+      FEAT.forEach((f) => (vals[f.key] = 0));
+      let det = null, queued = false, bodyEl = null;
+      const changed = () => FEAT.some((f) => vals[f.key]);
+      function refresh() {
+        if (queued || !det) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          BODY.buildField(F, kind, det, vals);
+          let out = IMG.warpFull(src, F.dx, F.dy, w, h);
+          const band = BODY.legBand(kind, det, vals, h);
+          if (band) out = IMG.stretchBand(out, band.y1, band.y2, band.amt);
+          if (canvas.width !== out.width || canvas.height !== out.height) { canvas.width = out.width; canvas.height = out.height; }
+          cctx.putImageData(out, 0, 0);
+          draw();
+        });
+      }
+      function buildUI(avail) {
+        bodyEl.innerHTML = '';
+        const feats = FEAT.filter((f) => avail[f.key]);
+        const missing = FEAT.filter((f) => !avail[f.key]);
+        let cur = feats[0];
+        const btns = chipRow(bodyEl, feats.map((f) => ({ id: f.key, label: f.label })), cur.key, (k) => {
+          cur = feats.find((f) => f.key === k);
+          s.setRange(cur.min, cur.max);
+          s.set(vals[k], cur.label);
+        });
+        const s = slider(bodyEl, {
+          label: cur.label, min: cur.min, max: cur.max, value: 0,
+          onInput: (v) => { vals[cur.key] = v; btns[cur.key].classList.toggle('changed', v !== 0); refresh(); },
+        });
+        if (missing.length) {
+          const note = el('p', 'note');
+          note.textContent = 'Không thấy rõ trong ảnh: ' + missing.map((f) => f.label).join(', ') + '.';
+          bodyEl.append(note);
+        }
+      }
+      const tool = {
+        title: kind === 'face' ? 'Mặt tự động' : 'Dáng tự động',
+        canvas, zoom: true,
+        build(body) {
+          bodyEl = body;
+          const p = el('p', 'note');
+          p.textContent = kind === 'face' ? 'Đang tìm khuôn mặt…' : 'Đang nhận diện dáng người…';
+          body.append(p);
+        },
+        async init() {
+          const key = kind;
+          let res = S.detCache && S.detCache.base === S.base ? S.detCache[key] : null;
+          if (!res) {
+            try {
+              res = await work(kind === 'face' ? 'Đang tìm khuôn mặt…' : 'Đang nhận diện dáng người… (lần đầu mất vài giây)', () => BODY.detect(kind, S.previewCanvas));
+            } catch (e) {
+              if (S.tool === tool) closeTool();
+              toast('Máy chưa chạy được bộ nhận diện. Hãy dùng các công cụ chỉnh tay bên cạnh.', 4500);
+              console.warn(e);
+              return;
+            }
+            if (!S.detCache || S.detCache.base !== S.base) S.detCache = { base: S.base };
+            S.detCache[key] = res;
+          }
+          if (S.tool !== tool) return;
+          const avail = BODY.available(kind, res);
+          if (!Object.values(avail).some(Boolean)) {
+            closeTool();
+            toast(kind === 'face' ? 'Không tìm thấy khuôn mặt trong ảnh' : 'Không nhận ra dáng người. Hãy chọn ảnh thấy rõ người, hoặc dùng công cụ chỉnh tay.', 4500);
+            return;
+          }
+          det = res;
+          buildUI(avail);
+          const n = kind === 'face' ? res.faces.length : res.poses.length;
+          toast(kind === 'face' ? `Đã nhận ra ${n} khuôn mặt · kéo thanh trượt để chỉnh` : `Đã nhận ra ${n} người · chọn bộ phận rồi kéo thanh trượt`, 3200);
+        },
+        apply() {
+          if (!det || !changed()) return null;
+          BODY.buildField(F, kind, det, vals);
+          let out = IMG.warpFull(S.base, F.dx, F.dy, w, h);
+          const band = BODY.legBand(kind, det, vals, h);
+          if (band) out = IMG.stretchBand(out, band.y1, band.y2, band.amt);
+          return out;
+        },
+      };
+      return tool;
+    };
+  }
+
   /* ---------------- Danh mục công cụ ---------------- */
   const TOOLS = {
     filter: { label: 'Bộ lọc', icon: 'filter', create: filterTool },
@@ -1589,8 +1684,10 @@
     waist: { label: 'Bóp eo', icon: 'waist', create: liquifyTool({ title: 'Bóp eo', hint: 'Đặt ngón tay ở mép eo, đẩy nhẹ vào trong', mode: 'push' }) },
     arm: { label: 'Bóp tay', icon: 'arm', create: liquifyTool({ title: 'Bóp tay', hint: 'Giữ ngón tay trên bắp tay để thu nhỏ, hoặc chọn Đẩy vào', mode: 'shrink' }) },
     tall: { label: 'Làm cao', icon: 'height', create: heightTool },
-    slim: { label: 'Thon mặt', icon: 'vface', create: liquifyTool({ title: 'Thon mặt', hint: 'Đặt ngón tay ở má / cằm, đẩy nhẹ vào trong. 2 ngón để phóng to', mode: 'push', size: 45, power: 40 }) },
-    eyes: { label: 'To mắt', icon: 'eye', create: liquifyTool({ title: 'To mắt', hint: 'Phóng to ảnh, chỉnh cỡ cọ vừa mắt rồi chạm giữ lên mắt', mode: 'grow', size: 30, power: 35 }) },
+    autobody: { label: 'Dáng tự động', icon: 'body', create: autoTool('body') },
+    autoface: { label: 'Mặt tự động', icon: 'vface', create: autoTool('face') },
+    slim: { label: 'Thon mặt (tay)', icon: 'vface', create: liquifyTool({ title: 'Thon mặt', hint: 'Đặt ngón tay ở má / cằm, đẩy nhẹ vào trong. 2 ngón để phóng to', mode: 'push', size: 45, power: 40 }) },
+    eyes: { label: 'To mắt (tay)', icon: 'eye', create: liquifyTool({ title: 'To mắt', hint: 'Phóng to ảnh, chỉnh cỡ cọ vừa mắt rồi chạm giữ lên mắt', mode: 'grow', size: 30, power: 35 }) },
     text: { label: 'Chữ', icon: 'type', create: decorTool('text') },
     logo: { label: 'Logo', icon: 'badge', create: decorTool('logo') },
     sticker: { label: 'Sticker', icon: 'sticker', create: decorTool('sticker') },
@@ -1603,7 +1700,7 @@
     chinh: { label: 'Màu', icon: 'sliders', items: ['adjust'] },
     cat: { label: 'Cắt xoay', icon: 'crop', items: ['crop'] },
     dep: { label: 'Làm đẹp', icon: 'face', items: ['whiten', 'smooth', 'acne', 'dark', 'tone', 'enhance'] },
-    dang: { label: 'Dáng', icon: 'body', items: ['slim', 'eyes', 'waist', 'arm', 'tall'] },
+    dang: { label: 'Dáng', icon: 'body', items: ['autobody', 'autoface', 'waist', 'arm', 'tall', 'slim', 'eyes'] },
     trangtri: { label: 'Trang trí', icon: 'sticker', items: ['text', 'logo', 'sticker', 'frame', 'bokeh', 'collage'] },
   };
 
@@ -1836,7 +1933,7 @@
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (isIOS && !standalone) $('#iosTip').hidden = false;
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.AndroidBridge) {
     navigator.serviceWorker.register('sw.js').then((reg) => {
       if (!navigator.serviceWorker.controller) {
         const sw = reg.installing || reg.waiting;

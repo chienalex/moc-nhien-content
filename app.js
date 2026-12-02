@@ -28,7 +28,7 @@ app.use(
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
-        scriptSrc: ["'self'", 'https://connect.facebook.net'],
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'https://connect.facebook.net'],
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,

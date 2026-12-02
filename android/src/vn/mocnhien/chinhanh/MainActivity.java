@@ -15,18 +15,42 @@ import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.io.OutputStream;
 
 /** Vỏ Android cho app Phương Chiến chỉnh sửa ảnh: hiển thị bản web trong máy (assets/www), không dùng Internet. */
 public class MainActivity extends Activity {
+    /** Địa chỉ nội bộ: mọi yêu cầu tới đây được trả lời bằng file trong assets, không đi ra Internet. */
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + HOST + "/www/index.html";
     private static final int REQ_PICK = 1;
     private static final int REQ_PERM = 2;
+
+    private static final Map<String, String> MIME = new HashMap<String, String>();
+    static {
+        MIME.put("html", "text/html");
+        MIME.put("js", "text/javascript");
+        MIME.put("mjs", "text/javascript");
+        MIME.put("css", "text/css");
+        MIME.put("json", "application/json");
+        MIME.put("webmanifest", "application/manifest+json");
+        MIME.put("wasm", "application/wasm");
+        MIME.put("woff2", "font/woff2");
+        MIME.put("png", "image/png");
+        MIME.put("svg", "image/svg+xml");
+        MIME.put("task", "application/octet-stream");
+        MIME.put("txt", "text/plain");
+    }
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -47,8 +71,30 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.length() < 2) path = "/www/index.html";
+                try {
+                    InputStream in = getAssets().open(path.substring(1));
+                    String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
+                    String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
+                    boolean text = mime.startsWith("text/") || mime.endsWith("javascript") || mime.endsWith("json");
+                    WebResourceResponse r = new WebResourceResponse(mime, text ? "utf-8" : null, in);
+                    Map<String, String> h = new HashMap<String, String>();
+                    h.put("Access-Control-Allow-Origin", "*");
+                    h.put("Cache-Control", "no-cache");
+                    r.setResponseHeaders(h);
+                    return r;
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                }
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url.startsWith("file:")) return false;
+                if (url.startsWith("https://" + HOST + "/")) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Exception ignored) {
@@ -78,7 +124,7 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         setContentView(web);
-        web.loadUrl("file:///android_asset/www/index.html");
+        web.loadUrl(START);
     }
 
     @Override

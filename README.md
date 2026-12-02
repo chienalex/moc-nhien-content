@@ -147,6 +147,7 @@ App chỉnh ảnh chạy trên điện thoại, **hoạt động không cần m�
 | Chỉnh màu | Độ sáng · Tương phản · Độ bão hòa · Độ nét |
 | Bộ lọc | 14 bộ lọc có sẵn (Trong trẻo, Kem sữa, Hồng đào, Film Mộc, Hoài cổ, Đen trắng…) + chỉnh cường độ |
 | Chỉnh dáng (thêm) | Thon mặt · To mắt |
+| **Tự động (AI nhận diện cơ thể, chạy offline)** | Dáng tự động: Eo thon, Chân dài, Chân thon, Tay thon, Vai gọn, Vòng 1, Vòng 3, Đầu nhỏ · Mặt tự động: Mặt thon, Cằm, Mắt to, Mũi gọn, Gò má |
 | Trang trí | Chèn chữ (6 font tiếng Việt, màu, viền, nền, bóng) · Logo/watermark (lưu logo để dùng lại, xóa nền trắng) · Sticker & nhãn bán hàng (SALE, FREESHIP…) · Khung (viền, Polaroid, khung nền mờ 1:1/4:5/9:16) · Xóa phông · Ghép 2–9 ảnh |
 
 Khác: hoàn tác/làm lại, giữ nút so sánh để xem ảnh gốc, dùng 2 ngón để phóng to khi xóa mụn/bóp dáng,
@@ -168,3 +169,7 @@ bash android/build.sh        # → android/build/PhuongChien-ChinhSuaAnh.apk
 ```
 Khi sửa app web, chạy lại lệnh trên và tăng `android:versionCode` trong `android/AndroidManifest.xml`.
 Giữ lại file `android/mocnhien-release.keystore` (không đưa lên GitHub) — phải ký bằng đúng file này thì bản mới mới cài đè được lên bản cũ.
+
+**Nhận diện cơ thể:** dùng MediaPipe Tasks Vision 0.10.21 (Apache 2.0) với mô hình `pose_landmarker_full` và `face_landmarker`
+(`public/chinh-anh/vendor/`, `public/chinh-anh/models/`, ~23 MB). Website cần CSP `script-src 'wasm-unsafe-eval'` (đã thêm trong `app.js`).
+Bản web tải mô hình ở lần đầu dùng tính năng tự động, sau đó dùng được offline.
