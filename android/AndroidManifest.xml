@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="vn.mocnhien.chinhanh"
-    android:versionCode="10"
-    android:versionName="2.5">
+    android:versionCode="11"
+    android:versionName="2.6">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
     <!-- Chỉ Android 9 trở xuống mới cần quyền này để lưu ảnh. App không xin quyền Internet: chạy hoàn toàn offline. -->

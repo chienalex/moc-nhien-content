@@ -1374,7 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.5';
+  const APP_VER = '2.6';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1423,6 +1423,7 @@
     function syncSel() {
       const ii = selCell == null ? -1 : st.order[selCell];
       thumbEls.forEach((t, i) => t.classList.toggle('sel', i === ii));
+      if (thumbEls[0]) thumbEls[0].parentNode.classList.toggle('has-sel', ii >= 0);
       if (ii >= 0 && thumbEls[ii]) thumbEls[ii].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       if (selNote) selNote.textContent = ii >= 0 ? `Đang chọn ảnh số ${ii + 1} · chạm ô khác để đổi chỗ` : (n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh · chạm 1 ô để chọn ảnh cần xóa (bản ${APP_VER})`);
       if (delSel) delSel.style.display = ii >= 0 && n > 1 ? '' : 'none';
@@ -1526,6 +1527,11 @@
       init() { const r = render(1080); canvas = r.out; rects = r.rs; tool.canvas = canvas; },
       drawOverlay(ctx, m) {
         ctx.save();
+        if (selCell != null) rects.forEach(([X, Y, W, H], ci) => {
+          if (ci === selCell) return;
+          ctx.fillStyle = 'rgba(0,0,0,.6)';
+          ctx.fillRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        });
         rects.forEach(([X, Y], ci) => {
           const on = ci === selCell, r = on ? 15 : 12, cx = m.ox + X * m.sc + r + 6, cy = m.oy + Y * m.sc + r + 6;
           ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1535,7 +1541,7 @@
         });
         if (selCell != null && rects[selCell]) {
           const [X, Y, W, H] = rects[selCell];
-          ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 4;
+          ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 5;
           ctx.strokeRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
         }
         ctx.restore();
