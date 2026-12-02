@@ -1,0 +1,18 @@
+{
+  "name": "Chỉnh ảnh Mộc Nhiên",
+  "short_name": "Chỉnh ảnh",
+  "description": "Chỉnh ảnh offline: trắng da, xóa mụn, xóa thâm, bóp eo, làm cao, bộ lọc màu.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121813",
+  "theme_color": "#121813",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

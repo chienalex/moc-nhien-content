@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Chỉnh ảnh Mộc Nhiên</title>
+  <meta name="description" content="App chỉnh ảnh offline trên điện thoại: làm trắng da, xóa mụn, xóa thâm, bóp eo, làm cao, bộ lọc màu. Ảnh không rời khỏi máy.">
+  <meta name="theme-color" content="#121813">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chỉnh ảnh">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="btnOpen" class="icon-btn" type="button" aria-label="Mở ảnh khác">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+    </button>
+    <div class="top-mid">
+      <button id="btnUndo" class="icon-btn" type="button" aria-label="Hoàn tác" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button id="btnRedo" class="icon-btn" type="button" aria-label="Làm lại" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
+      <button id="btnCompare" class="icon-btn" type="button" aria-label="Giữ để xem ảnh gốc">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><path d="M12 4h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7z" class="fill"/></svg>
+      </button>
+    </div>
+    <button id="btnSave" class="btn-primary" type="button">Lưu ảnh</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="empty">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2E4A3A"/><circle cx="32" cy="33" r="15" fill="none" stroke="#F6F1E7" stroke-width="4"/><circle cx="32" cy="33" r="6" fill="#C8703A"/><rect x="22" y="12" width="20" height="6" rx="3" fill="#F6F1E7"/></svg>
+      </div>
+      <h1>Chỉnh ảnh Mộc Nhiên</h1>
+      <p>Làm trắng da, xóa mụn, xóa thâm, bóp eo, làm cao, bộ lọc màu…<br>Chạy <strong>offline</strong> — ảnh không rời khỏi điện thoại của bạn.</p>
+      <button id="btnPick" class="btn-primary big" type="button">Chọn ảnh để chỉnh</button>
+      <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
+      <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari → <strong>Thêm vào MH chính</strong> để dùng như app, kể cả khi không có mạng.</p>
+    </div>
+    <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang xử lý…</span></div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+
+  <section id="toolPanel" aria-label="Công cụ đang dùng">
+    <div id="toolBody"></div>
+    <div class="tool-head">
+      <button id="btnCancel" class="icon-btn" type="button" aria-label="Hủy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <span id="toolTitle"></span>
+      <button id="btnApply" class="icon-btn ok" type="button" aria-label="Áp dụng">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <section id="menuPanel" aria-label="Danh sách công cụ">
+    <div id="menuItems" class="scroller"></div>
+    <nav id="tabs"></nav>
+  </section>
+
+  <input id="file" type="file" accept="image/*" hidden>
+
+  <dialog id="saveDialog">
+    <h2>Lưu ảnh</h2>
+    <p id="saveInfo"></p>
+    <div class="dlg-actions">
+      <button id="btnShare" class="btn-primary" type="button" hidden>Lưu vào Ảnh / Chia sẻ</button>
+      <button id="btnDownload" class="btn-primary alt" type="button">Tải về máy</button>
+      <button id="btnCloseSave" class="btn-ghost" type="button">Đóng</button>
+    </div>
+  </dialog>
+
+  <script src="imaging.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

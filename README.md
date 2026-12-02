@@ -123,3 +123,35 @@ Toàn bộ chữ trên website nằm trong `src/data.js` (tên dịch vụ, gói
 Khi thêm/bớt mục trong form của một dịch vụ, Sheet tự nhận — không cần sửa Apps Script.
 
 **Nguyên tắc:** không đưa giá lên website; giá được báo riêng sau khi tư vấn.
+
+---
+
+## App chỉnh ảnh offline (`/chinh-anh/`)
+
+App chỉnh ảnh chạy trên điện thoại, **hoạt động không cần mạng** và ảnh **không gửi lên máy chủ** (mọi xử lý chạy ngay trên máy).
+Đây là web app cài được (PWA): mở một lần khi có mạng, sau đó dùng offline như app bình thường.
+
+Địa chỉ sau khi deploy: `https://mocnhienads.com/chinh-anh/`
+
+**Cài lên điện thoại**
+- Android (Chrome): mở link → bấm *Cài app lên màn hình chính* (hoặc menu ⋮ → *Cài đặt ứng dụng*).
+- iPhone (Safari): mở link → nút *Chia sẻ* → *Thêm vào MH chính*.
+
+**Tính năng**
+
+| Nhóm | Công cụ |
+|---|---|
+| Làm đẹp | Trắng da (tự nhận vùng da) · Mịn da · Xóa mụn (chạm vào nốt mụn) · Xóa thâm (tô lên vết thâm, quầng mắt) · Đều màu da · Làm nét ảnh |
+| Chỉnh dáng | Bóp eo (đẩy vào) · Bóp tay (giữ để thu nhỏ) · Làm cao (kéo dài vùng chân) |
+| Cắt xoay | Cắt tự do / 1:1 / 4:5 / 3:4 / 9:16 / 4:3 / 16:9 · Xoay trái/phải · Lật ngang/dọc · Chỉnh thẳng ảnh |
+| Chỉnh màu | Độ sáng · Tương phản · Độ bão hòa · Độ nét |
+| Bộ lọc | 14 bộ lọc có sẵn (Trong trẻo, Kem sữa, Hồng đào, Film Mộc, Hoài cổ, Đen trắng…) + chỉnh cường độ |
+
+Khác: hoàn tác/làm lại, giữ nút so sánh để xem ảnh gốc, dùng 2 ngón để phóng to khi xóa mụn/bóp dáng,
+nhấn đúp thanh trượt để về 0, lưu JPG chất lượng cao (iPhone: *Lưu vào Ảnh* qua bảng chia sẻ).
+
+**File:** `public/chinh-anh/` — `index.html`, `style.css`, `app.js` (giao diện, công cụ), `imaging.js` (thuật toán xử lý ảnh),
+`sw.js` (lưu app để chạy offline), `manifest.webmanifest`, icon.
+Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tải bản mới.
+
+Ảnh được chỉnh ở kích thước tối đa 2048px cạnh dài (đủ nét cho Facebook/Zalo/Instagram, nhẹ cho điện thoại).
