@@ -25,9 +25,49 @@
     })).catch((e) => { faceP = null; throw e; }));
   }
 
-  /** kind: 'body' | 'face'. Trả về điểm mốc theo pixel của canvas. */
+  /* ---------- Nhận diện trong Web Worker (giao diện không bị treo, lỗi thì tắt worker tạo lại) ---------- */
+  let worker = null, seq = 0, noWorker = false;
+  const pending = new Map();
+  function killWorker(err) {
+    if (worker) { worker.terminate(); worker = null; }
+    pending.forEach((p) => p.reject(err || new Error('Đã dừng')));
+    pending.clear();
+  }
+  function getWorker() {
+    if (worker) return worker;
+    worker = new Worker(root() + 'detect-worker.js');
+    worker.onmessage = (e) => {
+      const d = e.data, p = pending.get(d.id);
+      if (!p) return;
+      if (d.stage) { p.stage(d.stage); return; }
+      pending.delete(d.id);
+      if (d.error) {
+        const err = new Error(d.error);
+        err.logs = d.logs || [];
+        killWorker(err); // bộ nhận diện có thể đã hỏng: bỏ worker, lần sau tạo mới
+        p.reject(err);
+      } else p.resolve(d);
+    };
+    worker.onerror = (e) => { e.preventDefault(); killWorker(new Error('Lỗi luồng nhận diện: ' + (e.message || 'không rõ'))); };
+    return worker;
+  }
+  function call(msg, stage = () => {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject, stage });
+      try { getWorker().postMessage(Object.assign({ id }, msg)); } catch (e) { pending.delete(id); reject(e); }
+    });
+  }
+  const canWorker = () => !noWorker && typeof Worker === 'function' && location.protocol !== 'file:';
+
+  /** Dừng nhận diện đang chạy (khi người dùng bấm thoát / quá thời gian). */
+  BODY.cancel = function (why) { killWorker(new Error(why || 'Đã hủy')); };
+
   /** Tải trước mô hình (chạy nền, bỏ qua lỗi). */
-  BODY.preload = function (kind) { (kind === 'face' ? faceModel() : poseModel()).catch(() => {}); };
+  BODY.preload = function (kind) {
+    if (canWorker()) call({ kind, preload: true }).catch(() => {});
+    else (kind === 'face' ? faceModel() : poseModel()).catch(() => {});
+  };
 
   /** Kiểm tra các file cần thiết có tải được không (để báo lỗi rõ ràng). */
   BODY.diagnose = async function () {
@@ -40,17 +80,8 @@
     return out.join('\n');
   };
 
-  BODY.detect = async function (kind, full, stage = () => {}) {
+  async function detectInPage(kind, canvas, W, H, stage) {
     // Kết quả theo toạ độ của ảnh `full`, nhưng nhận diện trên bản thu nhỏ (nhanh hơn trên điện thoại).
-    const W = full.width, H = full.height, sc = Math.min(1, 640 / Math.max(W, H));
-    let canvas = full;
-    if (sc < 1) {
-      canvas = document.createElement('canvas');
-      canvas.width = Math.round(W * sc); canvas.height = Math.round(H * sc);
-      const x = canvas.getContext('2d');
-      x.imageSmoothingQuality = 'high';
-      x.drawImage(full, 0, 0, canvas.width, canvas.height);
-    }
     const ready = kind === 'face' ? !!faceP : !!poseP;
     stage(ready ? 'Đang chuẩn bị…' : 'Đang tải bộ nhận diện (lần đầu mất vài giây)…');
     await mod();
@@ -76,6 +107,33 @@
     masks.forEach((m) => m.close && m.close());
     if (r.close) r.close();
     return { poses, W, H };
+  }
+
+  BODY.detect = async function (kind, full, stage = () => {}) {
+    // Kết quả theo toạ độ của ảnh `full`, nhưng nhận diện trên bản thu nhỏ (nhanh hơn trên điện thoại).
+    const W = full.width, H = full.height, sc = Math.min(1, 640 / Math.max(W, H));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(W * sc)); canvas.height = Math.max(1, Math.round(H * sc));
+    const x = canvas.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(full, 0, 0, canvas.width, canvas.height);
+    if (!canWorker()) return detectInPage(kind, canvas, W, H, stage);
+    const image = x.getImageData(0, 0, canvas.width, canvas.height);
+    let d;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        d = await call({ kind, image }, stage);
+        break;
+      } catch (e) {
+        if (/^Đã hủy|Quá \d+ giây/.test(e.message)) throw e;
+        // Máy không cho worker tải file (một số WebView cũ): chạy như trước, ngay trong trang
+        if (attempt === 0 && /Lỗi luồng nhận diện|importScripts|Failed to fetch|NetworkError|failed to load/i.test(e.message)) { noWorker = true; return detectInPage(kind, canvas, W, H, stage); }
+        if (attempt >= 1) throw e;
+        stage('Bộ nhận diện bị lỗi, đang thử lại…');
+      }
+    }
+    if (kind === 'face') return { faces: d.faces.map((lm) => lm.map((p) => ({ x: p[0] * W, y: p[1] * H }))) };
+    return { poses: d.poses.map((P) => ({ lm: P.lm.map((p) => ({ x: p[0] * W, y: p[1] * H, v: p[2] })), mask: P.mask })), W, H };
   };
 
   /* ---------------- Danh sách bộ phận ---------------- */

@@ -1374,7 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.7';
+  const APP_VER = '2.8';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1696,20 +1696,24 @@
             const t0 = Date.now();
             let label = 'Đang chuẩn bị…';
             const tick = setInterval(() => { $('#busyText').textContent = `${label} ${Math.round((Date.now() - t0) / 1000)} giây`; }, 500);
+            let timer = 0;
+            tool.dispose = () => { clearInterval(tick); clearTimeout(timer); BODY.cancel('Đã hủy'); };
             try {
               res = await work(label, () => Promise.race([
                 BODY.detect(kind, S.previewCanvas, (l) => { label = l; $('#busyText').textContent = l; }),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('Quá 60 giây ở bước: ' + label)), 60000)),
+                new Promise((_, rej) => { timer = setTimeout(() => { const e = new Error('Quá 60 giây ở bước: ' + label); BODY.cancel(e.message); rej(e); }, 60000); }),
               ]));
             } catch (e) {
-              clearInterval(tick);
-              if (S.tool === tool) closeTool();
+              clearInterval(tick); clearTimeout(timer); tool.dispose = null;
+              if (S.tool !== tool) return; // người dùng đã bấm thoát
+              closeTool();
               let diag = '';
               try { diag = await BODY.diagnose(); } catch (x) { /* bỏ qua */ }
-              showError('Chưa nhận diện được', (e && e.message ? e.message : String(e)) + '\n\n' + diag);
+              const logs = e && e.logs && e.logs.length ? '\n\nLog: ' + e.logs.join('\n') : '';
+              showError('Chưa nhận diện được', (e && e.message ? e.message : String(e)) + logs + '\n\n' + diag + '\n\nBản ' + APP_VER + ' · Có thể bấm thử lại.');
               return;
             }
-            clearInterval(tick);
+            clearInterval(tick); clearTimeout(timer); tool.dispose = null;
             if (!S.detCache || S.detCache.base !== S.base) S.detCache = { base: S.base };
             S.detCache[key] = res;
           }

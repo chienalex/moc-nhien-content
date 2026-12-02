@@ -12,7 +12,7 @@ KS=${KEYSTORE:-mocnhien-release.keystore}   # giữ file này để các bản c
 PASS=${KEYSTORE_PASS:-mocnhien123}
 
 rm -rf "$OUT" && mkdir -p "$OUT/assets/www" "$OUT/classes"
-cp -r ../public/chinh-anh/{index.html,style.css,app.js,imaging.js,body.js,icon.svg,fonts,vendor,models} "$OUT/assets/www/"
+cp -r ../public/chinh-anh/{index.html,style.css,app.js,imaging.js,body.js,detect-worker.js,icon.svg,fonts,vendor,models} "$OUT/assets/www/"
 rm -f "$OUT/assets/www/vendor/"*.md
 
 javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$JAR" -classpath "$JAR" \
