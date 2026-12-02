@@ -146,6 +146,8 @@ App chỉnh ảnh chạy trên điện thoại, **hoạt động không cần m�
 | Cắt xoay | Cắt tự do / 1:1 / 4:5 / 3:4 / 9:16 / 4:3 / 16:9 · Xoay trái/phải · Lật ngang/dọc · Chỉnh thẳng ảnh |
 | Chỉnh màu | Độ sáng · Tương phản · Độ bão hòa · Độ nét |
 | Bộ lọc | 14 bộ lọc có sẵn (Trong trẻo, Kem sữa, Hồng đào, Film Mộc, Hoài cổ, Đen trắng…) + chỉnh cường độ |
+| Chỉnh dáng (thêm) | Thon mặt · To mắt |
+| Trang trí | Chèn chữ (6 font tiếng Việt, màu, viền, nền, bóng) · Logo/watermark (lưu logo để dùng lại, xóa nền trắng) · Sticker & nhãn bán hàng (SALE, FREESHIP…) · Khung (viền, Polaroid, khung nền mờ 1:1/4:5/9:16) · Xóa phông · Ghép 2–9 ảnh |
 
 Khác: hoàn tác/làm lại, giữ nút so sánh để xem ảnh gốc, dùng 2 ngón để phóng to khi xóa mụn/bóp dáng,
 nhấn đúp thanh trượt để về 0, lưu JPG chất lượng cao (iPhone: *Lưu vào Ảnh* qua bảng chia sẻ).

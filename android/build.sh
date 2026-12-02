@@ -12,7 +12,7 @@ KS=${KEYSTORE:-mocnhien-release.keystore}   # giữ file này để các bản c
 PASS=${KEYSTORE_PASS:-mocnhien123}
 
 rm -rf "$OUT" && mkdir -p "$OUT/assets/www" "$OUT/classes"
-cp ../public/chinh-anh/{index.html,style.css,app.js,imaging.js,icon.svg} "$OUT/assets/www/"
+cp -r ../public/chinh-anh/{index.html,style.css,app.js,imaging.js,icon.svg,fonts} "$OUT/assets/www/"
 
 javac -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$JAR" -classpath "$JAR" \
   -d "$OUT/classes" $(find src -name '*.java') 2>&1 | grep -v 'bootstrap\|obsolete\|^warning\|^[0-9] warning' || true

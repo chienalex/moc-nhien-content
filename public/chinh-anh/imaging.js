@@ -543,5 +543,40 @@
     return out;
   };
 
+  /* ---------------- Xóa phông: giữ nét vùng chọn, làm mờ dần ra ngoài ---------------- */
+  /** p: { cx, cy (0..1), r (tỉ lệ theo cạnh ngắn), feather (0..1), shape: 'tron' | 'ngang' } */
+  IMG.focusBlur = function (img, blurred, p) {
+    const w = img.width, h = img.height, d = img.data;
+    const out = new ImageData(w, h), o = out.data;
+    const base = Math.min(w, h), R = Math.max(1, p.r * base), F = R * (0.15 + p.feather * 1.6);
+    const cx = p.cx * w, cy = p.cy * h;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dist = p.shape === 'ngang' ? Math.abs(y - cy) : Math.hypot(x - cx, y - cy);
+        const t = smooth(R, R + F, dist);
+        const k = (y * w + x) * 4;
+        if (t <= 0) { o[k] = d[k]; o[k + 1] = d[k + 1]; o[k + 2] = d[k + 2]; }
+        else if (t >= 1) { o[k] = blurred[k]; o[k + 1] = blurred[k + 1]; o[k + 2] = blurred[k + 2]; }
+        else {
+          o[k] = d[k] + (blurred[k] - d[k]) * t;
+          o[k + 1] = d[k + 1] + (blurred[k + 1] - d[k + 1]) * t;
+          o[k + 2] = d[k + 2] + (blurred[k + 2] - d[k + 2]) * t;
+        }
+        o[k + 3] = d[k + 3];
+      }
+    }
+    return out;
+  };
+
+  /** Làm trong suốt các điểm ảnh gần màu trắng (xóa nền trắng của logo). */
+  IMG.removeWhite = function (img) {
+    const out = IMG.copy(img), o = out.data;
+    for (let k = 0; k < o.length; k += 4) {
+      const m = Math.min(o[k], o[k + 1], o[k + 2]);
+      if (m > 200) o[k + 3] = o[k + 3] * (1 - smooth(200, 245, m));
+    }
+    return out;
+  };
+
   global.IMG = IMG;
 })(typeof self !== 'undefined' ? self : this);
