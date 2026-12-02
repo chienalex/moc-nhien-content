@@ -1446,6 +1446,14 @@
       title: `Ghép ${n} ảnh`, canvas, zoom: false, noBase: true, replacesImage: true,
       hint: 'Kéo để căn ảnh · Chạm 2 ô để đổi chỗ · 2 ngón để phóng to ảnh trong ô',
       build(body) {
+        if (n < 9) {
+          const row = el('div', 'btnrow');
+          button(row, '+ Thêm ảnh', () => { collageKeep = images; collageInput.value = ''; collageInput.click(); }, 'btn-primary btn-add');
+          const t = el('span', 'note');
+          t.textContent = n < 2 ? 'Chọn thêm ít nhất 1 ảnh nữa để ghép' : `Đang ghép ${n} ảnh (tối đa 9)`;
+          row.append(t);
+          body.append(row);
+        }
         const lay = el('div', 'layouts');
         const lbtns = tpls.map((t, i) => {
           const b = el('button', 'lay' + (i === st.tpl ? ' on' : ''));
@@ -1511,7 +1519,9 @@
           refresh();
         } else pinch = null;
       },
-      apply() { const { out } = render(MAX_WORK); return ctxOf(out).getImageData(0, 0, out.width, out.height); },
+      apply() {
+        if (n < 2) { toast('Hãy bấm "+ Thêm ảnh" để chọn thêm ảnh'); return null; }
+        const { out } = render(MAX_WORK); return ctxOf(out).getImageData(0, 0, out.width, out.height); },
     };
     return tool;
   }
@@ -1519,15 +1529,19 @@
   const collageInput = el('input');
   collageInput.type = 'file'; collageInput.accept = 'image/*'; collageInput.multiple = true; collageInput.hidden = true;
   document.body.append(collageInput);
+  let collageKeep = null;
   function startCollage() {
+    collageKeep = null;
     if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Bắt đầu ghép ảnh mới?')) return;
     collageInput.value = '';
     collageInput.click();
   }
   collageInput.addEventListener('change', async () => {
-    const files = [...collageInput.files].filter((f) => !f.type || f.type.startsWith('image/')).slice(0, 9);
-    if (files.length < 2) { toast('Hãy chọn từ 2 đến 9 ảnh để ghép'); return; }
-    if (collageInput.files.length > 9) toast('Chỉ ghép tối đa 9 ảnh, đã lấy 9 ảnh đầu');
+    const keep = collageKeep || [];
+    collageKeep = null;
+    const files = [...collageInput.files].filter((f) => !f.type || f.type.startsWith('image/')).slice(0, 9 - keep.length);
+    if (!files.length) return;
+    if (collageInput.files.length + keep.length > 9) toast('Chỉ ghép tối đa 9 ảnh');
     const imgs = await work('Đang mở ảnh…', async () => {
       const out = [];
       for (const f of files) {
@@ -1541,8 +1555,10 @@
       }
       return out;
     });
-    if (imgs.length < 2) { toast('Không đọc được đủ ảnh để ghép'); return; }
-    openToolObj(collageTool(imgs));
+    const all = keep.concat(imgs);
+    if (!all.length) { toast('Không đọc được ảnh'); return; }
+    openToolObj(collageTool(all));
+    if (all.length < 2) toast('Bấm "+ Thêm ảnh" để chọn thêm ảnh ghép', 3500);
   });
 
   /* ================= CHỈNH DÁNG / MẶT TỰ ĐỘNG (nhận diện cơ thể) ================= */

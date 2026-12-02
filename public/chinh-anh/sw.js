@@ -1,5 +1,5 @@
 /* Service worker: lưu toàn bộ app vào máy để dùng khi không có mạng. Đổi VERSION mỗi lần cập nhật code. */
-const VERSION = 'chinh-anh-v6';
+const VERSION = 'chinh-anh-v7';
 const ASSETS = ['./', './index.html', './style.css', './imaging.js', './body.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './fonts/be-vietnam-pro-latin-800-normal.woff2', './fonts/be-vietnam-pro-latin-ext-800-normal.woff2', './fonts/be-vietnam-pro-vietnamese-800-normal.woff2', './fonts/dancing-script-latin-700-normal.woff2', './fonts/dancing-script-latin-ext-700-normal.woff2', './fonts/dancing-script-vietnamese-700-normal.woff2', './fonts/fonts.css', './fonts/lobster-latin-400-normal.woff2', './fonts/lobster-latin-ext-400-normal.woff2', './fonts/lobster-vietnamese-400-normal.woff2', './fonts/oswald-latin-700-normal.woff2', './fonts/oswald-latin-ext-700-normal.woff2', './fonts/oswald-vietnamese-700-normal.woff2', './fonts/pacifico-latin-400-normal.woff2', './fonts/pacifico-latin-ext-400-normal.woff2', './fonts/pacifico-vietnamese-400-normal.woff2', './fonts/playfair-display-latin-700-normal.woff2', './fonts/playfair-display-latin-ext-700-normal.woff2', './fonts/playfair-display-vietnamese-700-normal.woff2'];
 
