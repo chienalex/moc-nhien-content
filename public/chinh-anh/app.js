@@ -1011,8 +1011,16 @@
     dlg.showModal();
   }
   $('#btnSave').addEventListener('click', save);
-  $('#btnDownload').addEventListener('click', () => {
+  $('#btnDownload').addEventListener('click', async () => {
     if (!saved) return;
+    if (window.AndroidBridge) {
+      // Bản APK: lưu thẳng vào thư viện ảnh (Pictures/MocNhien)
+      const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(saved.blob); });
+      const r = window.AndroidBridge.saveImage(b64, saved.name);
+      dlg.close();
+      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album MocNhien)'); } else toast('Chưa lưu được ảnh: ' + r);
+      return;
+    }
     const url = URL.createObjectURL(saved.blob);
     const a = document.createElement('a');
     a.href = url; a.download = saved.name;
@@ -1065,6 +1073,14 @@
       }
     }).catch(() => {});
   }
+
+  // Nút Back của Android (bản APK): đóng hộp thoại / công cụ trước khi thoát app
+  window.__back = () => {
+    if (dlg.open) { dlg.close(); return true; }
+    if (S.tool) { closeTool(); return true; }
+    return false;
+  };
+  if (window.AndroidBridge) $('#btnDownload').textContent = 'Lưu vào thư viện ảnh';
 
   renderTabs();
   renderMenu();
