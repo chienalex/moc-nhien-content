@@ -1417,7 +1417,15 @@
       const order = st.order.filter((i) => i !== k).map((i) => keepIdx.indexOf(i));
       openToolObj(collageTool(keepIdx.map((i) => images[i]), { st: { ...st, order }, pans: keepIdx.map((i) => pans[i]) }));
     }
-    let canvas = mk(1, 1), drag = null, pinch = null, selCell = null, rects = [];
+    let canvas = mk(1, 1), drag = null, pinch = null, selCell = null, rects = [], thumbEls = [], selNote = null, delSel = null;
+    // Đồng bộ ô đang chọn trên khung với ảnh nhỏ ở hàng dưới
+    function syncSel() {
+      const ii = selCell == null ? -1 : st.order[selCell];
+      thumbEls.forEach((t, i) => t.classList.toggle('sel', i === ii));
+      if (ii >= 0 && thumbEls[ii]) thumbEls[ii].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      if (selNote) selNote.textContent = ii >= 0 ? `Đang chọn ảnh số ${ii + 1} · chạm ô khác để đổi chỗ` : (n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh (tối đa 9) · chạm 1 ô để chọn ảnh`);
+      if (delSel) delSel.style.display = ii >= 0 && n > 1 ? '' : 'none';
+    }
     function cellRects(OW, OH) {
       const g = (Math.min(OW, OH) * st.gap) / 100;
       return tplCells(tpls[st.tpl], st.aspect).map(([x, y, w, h]) => {
@@ -1463,11 +1471,17 @@
       hint: 'Kéo để căn ảnh · Chạm 2 ô để đổi chỗ · 2 ngón để phóng to ảnh trong ô',
       build(body) {
         const strip = el('div', 'thumbs');
-        images.forEach((img, i) => {
+        thumbEls = images.map((img, i) => {
           const w = el('div', 'thumb');
+          w.addEventListener('click', (e) => {
+            if (e.target.closest('.thumb-del')) return;
+            const ci = st.order.indexOf(i);
+            selCell = selCell === ci ? null : ci; syncSel(); draw();
+          });
+          const num = el('span', 'thumb-num'); num.textContent = i + 1;
           const c = mk(112, 112), x = c.getContext('2d'), s = Math.max(112 / img.width, 112 / img.height);
           x.drawImage(img, (112 - img.width * s) / 2, (112 - img.height * s) / 2, img.width * s, img.height * s);
-          w.append(c);
+          w.append(c, num);
           if (n > 1) {
             const del = el('button', 'thumb-del');
             del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', `Xóa ảnh ${i + 1}`);
@@ -1475,6 +1489,7 @@
             w.append(del);
           }
           strip.append(w);
+          return w;
         });
         if (n < 9) {
           const add = el('button', 'thumb thumb-add btn-add');
@@ -1483,9 +1498,12 @@
           strip.append(add);
         }
         body.append(strip);
-        const t = el('div', 'note');
-        t.textContent = n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh (tối đa 9) · bấm × để bỏ ảnh`;
-        body.append(t);
+        const row = el('div', 'btnrow');
+        selNote = el('span', 'note');
+        row.append(selNote);
+        delSel = button(row, 'Xóa ảnh này', () => { if (selCell != null) removeImage(st.order[selCell]); }, 'btn-small btn-danger');
+        body.append(row);
+        syncSel();
         const lay = el('div', 'layouts');
         const lbtns = tpls.map((t, i) => {
           const b = el('button', 'lay' + (i === st.tpl ? ' on' : ''));
@@ -1506,10 +1524,19 @@
       },
       init() { const r = render(1080); canvas = r.out; rects = r.rs; tool.canvas = canvas; },
       drawOverlay(ctx, m) {
-        if (selCell == null || !rects[selCell]) return;
-        const [X, Y, W, H] = rects[selCell];
-        ctx.save(); ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 3;
-        ctx.strokeRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        ctx.save();
+        rects.forEach(([X, Y], ci) => {
+          const on = ci === selCell, r = on ? 15 : 12, cx = m.ox + X * m.sc + r + 6, cy = m.oy + Y * m.sc + r + 6;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fillStyle = on ? '#c8703a' : 'rgba(0,0,0,.55)'; ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = `700 ${on ? 17 : 14}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(st.order[ci] + 1), cx, cy + 1);
+        });
+        if (selCell != null && rects[selCell]) {
+          const [X, Y, W, H] = rects[selCell];
+          ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 4;
+          ctx.strokeRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        }
         ctx.restore();
       },
       pointerDown(p) {
@@ -1538,6 +1565,7 @@
             selCell = null;
             refresh();
           } else selCell = null;
+          syncSel();
           draw();
         }
         drag = null;

@@ -256,3 +256,10 @@ dialog p { margin: 0 0 16px; color: var(--text-soft); font-size: 13px; }
 .thumb canvas { width: 56px; height: 56px; display: block; border-radius: 10px; }
 .thumb-del { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg, #121813); background: #d9534f; color: #fff; font-size: 16px; line-height: 1; padding: 0; display: grid; place-items: center; }
 .thumb-add { background: var(--surface-2); border: 2px dashed var(--clay); color: var(--clay); font-size: 28px; line-height: 1; }
+.thumb { cursor: pointer; }
+.thumb canvas { border: 3px solid transparent; box-sizing: border-box; }
+.thumb.sel canvas { border-color: var(--clay); }
+.thumb.sel { transform: translateY(-2px); }
+.thumb-num { position: absolute; left: 3px; bottom: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.thumb.sel .thumb-num { background: var(--clay); }
+.btn-danger { background: #d9534f; color: #fff; border-color: #d9534f; flex: none; }
