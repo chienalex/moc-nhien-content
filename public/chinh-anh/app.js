@@ -1374,7 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.6';
+  const APP_VER = '2.7';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1779,13 +1779,9 @@
       label: 'Làm nét', icon: 'sparkle',
       create: sliderTool({ title: 'Làm nét ảnh', hint: 'Làm rõ chi tiết ảnh bị mờ', params: [{ key: 'v', label: 'Làm nét', min: 0, max: 100 }], render: (img, v, c) => IMG.enhance(img, v.v, c) }),
     },
-    waist: { label: 'Bóp eo', icon: 'waist', create: liquifyTool({ title: 'Bóp eo', hint: 'Đặt ngón tay ở mép eo, đẩy nhẹ vào trong', mode: 'push' }) },
-    arm: { label: 'Bóp tay', icon: 'arm', create: liquifyTool({ title: 'Bóp tay', hint: 'Giữ ngón tay trên bắp tay để thu nhỏ, hoặc chọn Đẩy vào', mode: 'shrink' }) },
     tall: { label: 'Làm cao', icon: 'height', create: heightTool },
     autobody: { label: 'Dáng tự động', icon: 'body', create: autoTool('body') },
     autoface: { label: 'Mặt tự động', icon: 'vface', create: autoTool('face') },
-    slim: { label: 'Thon mặt (tay)', icon: 'vface', create: liquifyTool({ title: 'Thon mặt', hint: 'Đặt ngón tay ở má / cằm, đẩy nhẹ vào trong. 2 ngón để phóng to', mode: 'push', size: 45, power: 40 }) },
-    eyes: { label: 'To mắt (tay)', icon: 'eye', create: liquifyTool({ title: 'To mắt', hint: 'Phóng to ảnh, chỉnh cỡ cọ vừa mắt rồi chạm giữ lên mắt', mode: 'grow', size: 30, power: 35 }) },
     text: { label: 'Chữ', icon: 'type', create: decorTool('text') },
     logo: { label: 'Logo', icon: 'badge', create: decorTool('logo') },
     sticker: { label: 'Sticker', icon: 'sticker', create: decorTool('sticker') },
@@ -1798,7 +1794,7 @@
     chinh: { label: 'Màu', icon: 'sliders', items: ['adjust'] },
     cat: { label: 'Cắt xoay', icon: 'crop', items: ['crop'] },
     dep: { label: 'Làm đẹp', icon: 'face', items: ['whiten', 'smooth', 'acne', 'dark', 'tone', 'enhance'] },
-    dang: { label: 'Dáng', icon: 'body', items: ['autobody', 'autoface', 'waist', 'arm', 'tall', 'slim', 'eyes'] },
+    dang: { label: 'Dáng', icon: 'body', items: ['autobody', 'autoface', 'tall'] },
     trangtri: { label: 'Trang trí', icon: 'sticker', items: ['text', 'logo', 'sticker', 'frame', 'bokeh', 'collage'] },
   };
 
