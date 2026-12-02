@@ -30,4 +30,6 @@ fi
 apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias mocnhien \
   --min-sdk-version 21 --out "$OUT/PhuongChien-ChinhSuaAnh.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/PhuongChien-ChinhSuaAnh.apk"
+VER=$(grep -o 'versionName="[^"]*"' AndroidManifest.xml | cut -d\" -f2)
+cp "$OUT/PhuongChien-ChinhSuaAnh.apk" "$OUT/PhuongChien-ChinhSuaAnh-$VER.apk"
 echo "Xong: android/$OUT/PhuongChien-ChinhSuaAnh.apk"

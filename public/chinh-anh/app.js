@@ -1374,6 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
+  const APP_VER = '2.5';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1423,7 +1424,7 @@
       const ii = selCell == null ? -1 : st.order[selCell];
       thumbEls.forEach((t, i) => t.classList.toggle('sel', i === ii));
       if (ii >= 0 && thumbEls[ii]) thumbEls[ii].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-      if (selNote) selNote.textContent = ii >= 0 ? `Đang chọn ảnh số ${ii + 1} · chạm ô khác để đổi chỗ` : (n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh (tối đa 9) · chạm 1 ô để chọn ảnh`);
+      if (selNote) selNote.textContent = ii >= 0 ? `Đang chọn ảnh số ${ii + 1} · chạm ô khác để đổi chỗ` : (n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh · chạm 1 ô để chọn ảnh cần xóa (bản ${APP_VER})`);
       if (delSel) delSel.style.display = ii >= 0 && n > 1 ? '' : 'none';
     }
     function cellRects(OW, OH) {
@@ -1949,6 +1950,7 @@
   $('#btnOpen').addEventListener('click', pickFile);
   $('#btnPick').addEventListener('click', pickFile);
   $('#btnCollage').addEventListener('click', () => startCollage());
+  $('#appVer').textContent = 'Phiên bản ' + APP_VER;
   document.addEventListener('dragover', (e) => e.preventDefault());
   document.addEventListener('drop', (e) => {
     e.preventDefault();

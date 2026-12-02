@@ -69,6 +69,9 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setSupportZoom(false);
+        // Luôn đọc file mới nhất trong APK, không dùng bộ nhớ đệm của bản cũ
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.clearCache(true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
