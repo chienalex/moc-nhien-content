@@ -1393,18 +1393,34 @@
       const key = JSON.stringify(t.map((r) => r.map((v) => v.toFixed(3))).sort());
       if (!seen.has(key)) { seen.add(key); out.push(t); }
     }));
-    return out.slice(0, 10);
+    // 1 ảnh dọc bên trái + các ảnh vuông xếp dọc bên phải (độ rộng cột phải tính theo tỉ lệ khung để ô vuông)
+    const side = (k, right) => ({ side: k, fn: (A) => {
+      const rw = Math.min(0.5, 1 / (k * A)), cells = [];
+      cells.push([right ? 0 : rw, 0, 1 - rw, 1]);
+      for (let i = 0; i < k; i++) cells.push([right ? 1 - rw : 0, i / k, rw, 1 / k]);
+      return cells;
+    } });
+    if (n >= 3 && n <= 5) out.splice(n === 4 ? 0 : 2, 0, side(n - 1, true), side(n - 1, false));
+    return out.slice(0, 12);
   }
+  const tplCells = (t, A) => (t.fn ? t.fn(A) : t);
 
-  function collageTool(images) {
+  function collageTool(images, prev) {
     const n = images.length;
     const tpls = collageTemplates(n);
     const st = { tpl: 0, aspect: 1, gap: 1.5, radius: 0, bg: '#ffffff', order: images.map((_, i) => i) };
-    const pans = images.map(() => ({ ox: 0, oy: 0, z: 1 }));
+    let pans = images.map(() => ({ ox: 0, oy: 0, z: 1 }));
+    if (prev) { Object.assign(st, prev.st, { tpl: 0 }); pans = prev.pans; }
+    const carry = () => ({ st: { ...st, order: [...st.order] }, pans });
+    function removeImage(k) {
+      const keepIdx = images.map((_, i) => i).filter((i) => i !== k);
+      const order = st.order.filter((i) => i !== k).map((i) => keepIdx.indexOf(i));
+      openToolObj(collageTool(keepIdx.map((i) => images[i]), { st: { ...st, order }, pans: keepIdx.map((i) => pans[i]) }));
+    }
     let canvas = mk(1, 1), drag = null, pinch = null, selCell = null, rects = [];
     function cellRects(OW, OH) {
       const g = (Math.min(OW, OH) * st.gap) / 100;
-      return tpls[st.tpl].map(([x, y, w, h]) => {
+      return tplCells(tpls[st.tpl], st.aspect).map(([x, y, w, h]) => {
         let X = x * OW + g / 2, Y = y * OH + g / 2, CW = w * OW - g, CH = h * OH - g;
         if (x < 0.001) { X += g / 2; CW -= g / 2; }
         if (x + w > 0.999) CW -= g / 2;
@@ -1446,30 +1462,46 @@
       title: `Ghép ${n} ảnh`, canvas, zoom: false, noBase: true, replacesImage: true,
       hint: 'Kéo để căn ảnh · Chạm 2 ô để đổi chỗ · 2 ngón để phóng to ảnh trong ô',
       build(body) {
+        const strip = el('div', 'thumbs');
+        images.forEach((img, i) => {
+          const w = el('div', 'thumb');
+          const c = mk(112, 112), x = c.getContext('2d'), s = Math.max(112 / img.width, 112 / img.height);
+          x.drawImage(img, (112 - img.width * s) / 2, (112 - img.height * s) / 2, img.width * s, img.height * s);
+          w.append(c);
+          if (n > 1) {
+            const del = el('button', 'thumb-del');
+            del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', `Xóa ảnh ${i + 1}`);
+            del.addEventListener('click', () => removeImage(i));
+            w.append(del);
+          }
+          strip.append(w);
+        });
         if (n < 9) {
-          const row = el('div', 'btnrow');
-          button(row, '+ Thêm ảnh', () => { collageKeep = images; collageInput.value = ''; collageInput.click(); }, 'btn-primary btn-add');
-          const t = el('span', 'note');
-          t.textContent = n < 2 ? 'Chọn thêm ít nhất 1 ảnh nữa để ghép' : `Đang ghép ${n} ảnh (tối đa 9)`;
-          row.append(t);
-          body.append(row);
+          const add = el('button', 'thumb thumb-add btn-add');
+          add.type = 'button'; add.textContent = '+'; add.setAttribute('aria-label', 'Thêm ảnh');
+          add.addEventListener('click', () => { collageKeep = { images, carry: carry() }; collageInput.value = ''; collageInput.click(); });
+          strip.append(add);
         }
+        body.append(strip);
+        const t = el('div', 'note');
+        t.textContent = n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh (tối đa 9) · bấm × để bỏ ảnh`;
+        body.append(t);
         const lay = el('div', 'layouts');
         const lbtns = tpls.map((t, i) => {
           const b = el('button', 'lay' + (i === st.tpl ? ' on' : ''));
           b.type = 'button';
           const c = mk(88, 88), x = c.getContext('2d');
           x.fillStyle = '#c8703a';
-          t.forEach(([cx, cy, w, h]) => x.fillRect(cx * 88 + 3, cy * 88 + 3, w * 88 - 6, h * 88 - 6));
+          tplCells(t, 1).forEach(([cx, cy, w, h]) => x.fillRect(cx * 88 + 3, cy * 88 + 3, w * 88 - 6, h * 88 - 6));
           b.append(c);
           b.addEventListener('click', () => { st.tpl = i; lbtns.forEach((z) => z.classList.toggle('on', z === b)); refresh(); });
           lay.append(b);
           return b;
         });
         body.append(lay);
-        chipRow(body, [{ id: 1, label: '1:1' }, { id: 0.8, label: '4:5' }, { id: 0.75, label: '3:4' }, { id: 0.5625, label: '9:16' }, { id: 1.3333, label: '4:3' }, { id: 1.7778, label: '16:9' }], 1, (v) => { st.aspect = +v; refresh(); });
+        chipRow(body, [{ id: 1, label: '1:1' }, { id: 0.8, label: '4:5' }, { id: 0.75, label: '3:4' }, { id: 0.5625, label: '9:16' }, { id: 1.3333, label: '4:3' }, { id: 1.7778, label: '16:9' }], st.aspect, (v) => { st.aspect = +v; refresh(); });
         slider(body, { label: 'Khoảng cách', min: 0, max: 6, step: 0.5, value: st.gap, def: 1.5, onInput: (v) => { st.gap = v; refresh(); } });
-        slider(body, { label: 'Bo góc', min: 0, max: 15, value: 0, onInput: (v) => { st.radius = v; refresh(); } });
+        slider(body, { label: 'Bo góc', min: 0, max: 15, value: st.radius, onInput: (v) => { st.radius = v; refresh(); } });
         swatches(body, ['#ffffff', '#f6f1e7', '#000000', '#2e4a3a', '#c8703a', '#ff8fab', '#d9c7a7'], st.bg, (c) => { st.bg = c; refresh(); });
       },
       init() { const r = render(1080); canvas = r.out; rects = r.rs; tool.canvas = canvas; },
@@ -1520,7 +1552,7 @@
         } else pinch = null;
       },
       apply() {
-        if (n < 2) { toast('Hãy bấm "+ Thêm ảnh" để chọn thêm ảnh'); return null; }
+        if (n < 2) { toast('Hãy bấm ô "+" để chọn thêm ảnh'); return null; }
         const { out } = render(MAX_WORK); return ctxOf(out).getImageData(0, 0, out.width, out.height); },
     };
     return tool;
@@ -1537,8 +1569,9 @@
     collageInput.click();
   }
   collageInput.addEventListener('change', async () => {
-    const keep = collageKeep || [];
+    const keepObj = collageKeep;
     collageKeep = null;
+    const keep = keepObj ? keepObj.images : [];
     const files = [...collageInput.files].filter((f) => !f.type || f.type.startsWith('image/')).slice(0, 9 - keep.length);
     if (!files.length) return;
     if (collageInput.files.length + keep.length > 9) toast('Chỉ ghép tối đa 9 ảnh');
@@ -1557,8 +1590,13 @@
     });
     const all = keep.concat(imgs);
     if (!all.length) { toast('Không đọc được ảnh'); return; }
-    openToolObj(collageTool(all));
-    if (all.length < 2) toast('Bấm "+ Thêm ảnh" để chọn thêm ảnh ghép', 3500);
+    let prev = null;
+    if (keepObj) {
+      const c = keepObj.carry;
+      prev = { st: { ...c.st, order: c.st.order.concat(imgs.map((_, i) => keep.length + i)) }, pans: c.pans.concat(imgs.map(() => ({ ox: 0, oy: 0, z: 1 }))) };
+    }
+    openToolObj(collageTool(all, prev));
+    if (all.length < 2) toast('Bấm ô "+" để chọn thêm ảnh ghép', 3500);
   });
 
   /* ================= CHỈNH DÁNG / MẶT TỰ ĐỘNG (nhận diện cơ thể) ================= */
