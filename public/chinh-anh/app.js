@@ -1,4 +1,4 @@
-/* Mộc Nhiên – Chỉnh ảnh: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
+/* Phương Chiến chỉnh sửa ảnh: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
 'use strict';
 (function () {
   const IMG = self.IMG;
@@ -1773,7 +1773,7 @@
     const blob = await work('Đang chuẩn bị ảnh…', () => new Promise((r) => S.baseCanvas.toBlob(r, 'image/jpeg', quality)));
     if (!blob) { toast('Không tạo được ảnh, hãy thử lại.'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const name = `mocnhien-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+    const name = `phuongchien-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
     saved = { blob, name, file: new File([blob], name, { type: 'image/jpeg' }) };
     $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${(blob.size / 1024 / 1024).toFixed(1)} MB · JPG`;
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [saved.file] }));
@@ -1788,7 +1788,7 @@
       const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(saved.blob); });
       const r = window.AndroidBridge.saveImage(b64, saved.name);
       dlg.close();
-      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album MocNhien)'); } else toast('Chưa lưu được ảnh: ' + r);
+      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album PhuongChien)'); } else toast('Chưa lưu được ảnh: ' + r);
       return;
     }
     const url = URL.createObjectURL(saved.blob);

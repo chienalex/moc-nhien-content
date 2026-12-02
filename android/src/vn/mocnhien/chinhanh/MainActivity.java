@@ -23,7 +23,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
-/** Vỏ Android cho app Chỉnh ảnh Mộc Nhiên: hiển thị bản web trong máy (assets/www), không dùng Internet. */
+/** Vỏ Android cho app Phương Chiến chỉnh sửa ảnh: hiển thị bản web trong máy (assets/www), không dùng Internet. */
 public class MainActivity extends Activity {
     private static final int REQ_PICK = 1;
     private static final int REQ_PERM = 2;
@@ -118,7 +118,7 @@ public class MainActivity extends Activity {
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
             v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
-            v.put("relative_path", Environment.DIRECTORY_PICTURES + "/MocNhien");
+            v.put("relative_path", Environment.DIRECTORY_PICTURES + "/PhuongChien");
             v.put("is_pending", 1);
             Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             if (uri == null) return "không tạo được tệp ảnh";
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
             });
             return "hãy bấm Cho phép, rồi bấm Lưu ảnh lần nữa";
         }
-        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "MocNhien");
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "PhuongChien");
         if (!dir.exists() && !dir.mkdirs()) return "không tạo được thư mục ảnh";
         File f = new File(dir, name);
         FileOutputStream fos = new FileOutputStream(f);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Đóng gói app chỉnh ảnh (public/chinh-anh) thành APK Android, không cần Android Studio.
 # Cần (Ubuntu/Debian): sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk
-# Chạy:  bash android/build.sh     → kết quả: android/build/ChinhAnh-MocNhien.apk
+# Chạy:  bash android/build.sh     → kết quả: android/build/PhuongChien-ChinhSuaAnh.apk
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK=/usr/lib/android-sdk
@@ -27,6 +27,6 @@ if [ ! -f "$KS" ]; then
     -storepass "$PASS" -keypass "$PASS" -dname "CN=Moc Nhien, O=Moc Nhien Content, C=VN" >/dev/null 2>&1
 fi
 apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias mocnhien \
-  --min-sdk-version 21 --out "$OUT/ChinhAnh-MocNhien.apk" "$OUT/aligned.apk"
-apksigner verify "$OUT/ChinhAnh-MocNhien.apk"
-echo "Xong: android/$OUT/ChinhAnh-MocNhien.apk"
+  --min-sdk-version 21 --out "$OUT/PhuongChien-ChinhSuaAnh.apk" "$OUT/aligned.apk"
+apksigner verify "$OUT/PhuongChien-ChinhSuaAnh.apk"
+echo "Xong: android/$OUT/PhuongChien-ChinhSuaAnh.apk"

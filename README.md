@@ -160,11 +160,11 @@ Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tả
 
 ### Bản APK Android (`android/`)
 Vỏ Android tối giản (WebView) chứa sẵn app chỉnh ảnh trong máy — **không xin quyền Internet**, chạy offline 100%.
-Ảnh lưu vào thư viện ảnh, album **MocNhien**.
+Ảnh lưu vào thư viện ảnh, album **PhuongChien**.
 
 ```bash
 sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk
-bash android/build.sh        # → android/build/ChinhAnh-MocNhien.apk
+bash android/build.sh        # → android/build/PhuongChien-ChinhSuaAnh.apk
 ```
 Khi sửa app web, chạy lại lệnh trên và tăng `android:versionCode` trong `android/AndroidManifest.xml`.
 Giữ lại file `android/mocnhien-release.keystore` (không đưa lên GitHub) — phải ký bằng đúng file này thì bản mới mới cài đè được lên bản cũ.
