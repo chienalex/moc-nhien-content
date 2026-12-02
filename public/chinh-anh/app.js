@@ -1070,7 +1070,7 @@
         row.append(input);
         body.append(row);
         button(row, 'Thêm chữ', () => {
-          const t = input.value.trim() || 'Mộc Nhiên';
+          const t = input.value.trim() || 'Phương Chiến';
           add({ type: 'text', text: t, font: cur.font, color: cur.color, stroke: cur.stroke, bg: cur.bg, shadow: cur.shadow, x: 0.5, y: 0.5, s: 0.085, rot: 0 });
           input.value = '';
           updateUndo();
@@ -1148,17 +1148,17 @@
           im.src = url;
         });
         try { savedBtn.hidden = !localStorage.getItem(LS); } catch (e) { savedBtn.hidden = true; }
-        button(row, 'Chữ Mộc Nhiên', async () => {
+        button(row, 'Chữ Phương Chiến', async () => {
           await loadFonts();
-          const c = mk(900, 220), x = c.getContext('2d');
+          const c = mk(1100, 220), x = c.getContext('2d');
           x.fillStyle = '#2E4A3A'; rr(x, 0, 30, 160, 160, 38); x.fill();
           x.strokeStyle = '#F6F1E7'; x.lineWidth = 11; x.beginPath(); x.arc(80, 115, 40, 0, Math.PI * 2); x.stroke();
           x.fillStyle = '#C8703A'; x.beginPath(); x.arc(80, 115, 16, 0, Math.PI * 2); x.fill();
           x.fillStyle = '#F6F1E7'; rr(x, 53, 57, 54, 16, 8); x.fill();
           x.font = '700 96px "Playfair Display", serif'; x.fillStyle = '#ffffff'; x.textBaseline = 'middle';
           x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10;
-          x.fillText('Mộc Nhiên', 190, 112);
-          const w = Math.ceil(190 + x.measureText('Mộc Nhiên').width + 12);
+          x.fillText('Phương Chiến', 190, 112);
+          const w = Math.ceil(190 + x.measureText('Phương Chiến').width + 28);
           const t = mk(w, 220); t.getContext('2d').drawImage(c, 0, 0);
           addLogo(t, 'brand');
         });
