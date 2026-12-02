@@ -72,6 +72,13 @@
 
   <input id="file" type="file" accept="image/*" hidden>
 
+  <dialog id="errDialog">
+    <h2 id="errTitle">Có lỗi</h2>
+    <p>Anh/chị chụp màn hình này gửi cho người hỗ trợ để sửa lỗi. Các công cụ chỉnh tay vẫn dùng bình thường.</p>
+    <pre id="errDetail" class="errdetail"></pre>
+    <div class="dlg-actions"><button id="btnErrClose" class="btn-primary" type="button">Đóng</button></div>
+  </dialog>
+
   <dialog id="saveDialog">
     <h2>Lưu ảnh</h2>
     <p id="saveInfo"></p>

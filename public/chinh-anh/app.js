@@ -1604,14 +1604,23 @@
           const key = kind;
           let res = S.detCache && S.detCache.base === S.base ? S.detCache[key] : null;
           if (!res) {
+            const t0 = Date.now();
+            let label = 'Đang chuẩn bị…';
+            const tick = setInterval(() => { $('#busyText').textContent = `${label} ${Math.round((Date.now() - t0) / 1000)} giây`; }, 500);
             try {
-              res = await work(kind === 'face' ? 'Đang tìm khuôn mặt…' : 'Đang nhận diện dáng người… (lần đầu mất vài giây)', () => BODY.detect(kind, S.previewCanvas));
+              res = await work(label, () => Promise.race([
+                BODY.detect(kind, S.previewCanvas, (l) => { label = l; $('#busyText').textContent = l; }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('Quá 60 giây ở bước: ' + label)), 60000)),
+              ]));
             } catch (e) {
+              clearInterval(tick);
               if (S.tool === tool) closeTool();
-              toast('Máy chưa chạy được bộ nhận diện. Hãy dùng các công cụ chỉnh tay bên cạnh.', 4500);
-              console.warn(e);
+              let diag = '';
+              try { diag = await BODY.diagnose(); } catch (x) { /* bỏ qua */ }
+              showError('Chưa nhận diện được', (e && e.message ? e.message : String(e)) + '\n\n' + diag);
               return;
             }
+            clearInterval(tick);
             if (!S.detCache || S.detCache.base !== S.base) S.detCache = { base: S.base };
             S.detCache[key] = res;
           }
@@ -1712,6 +1721,7 @@
       b.type = 'button';
       b.addEventListener('click', () => {
         S.tab = id;
+        if (id === 'dang' && self.BODY) BODY.preload('body');
         renderTabs();
         renderMenu();
         if (t.items.length === 1) openTool(t.items[0]);
@@ -1731,6 +1741,11 @@
     });
   }
 
+  function showError(title, detail) {
+    $('#errTitle').textContent = title;
+    $('#errDetail').textContent = detail;
+    $('#errDialog').showModal();
+  }
   function openTool(key) {
     if (!S.base) { pickFile(); return; }
     openToolObj(TOOLS[key].create());
@@ -1906,6 +1921,7 @@
     } catch (e) { /* người dùng đóng bảng chia sẻ */ }
   });
   $('#btnCloseSave').addEventListener('click', () => dlg.close());
+  $('#btnErrClose').addEventListener('click', () => $('#errDialog').close());
 
   /* ---------------- Thanh trên & bảng công cụ ---------------- */
   $('#btnUndo').addEventListener('click', undo);

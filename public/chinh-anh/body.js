@@ -26,14 +26,44 @@
   }
 
   /** kind: 'body' | 'face'. Trả về điểm mốc theo pixel của canvas. */
-  BODY.detect = async function (kind, canvas) {
-    const W = canvas.width, H = canvas.height;
+  /** Tải trước mô hình (chạy nền, bỏ qua lỗi). */
+  BODY.preload = function (kind) { (kind === 'face' ? faceModel() : poseModel()).catch(() => {}); };
+
+  /** Kiểm tra các file cần thiết có tải được không (để báo lỗi rõ ràng). */
+  BODY.diagnose = async function () {
+    const files = ['vendor/vision_bundle.mjs', 'vendor/vision_wasm_internal.js', 'vendor/vision_wasm_internal.wasm', 'models/pose_landmarker_full.task', 'models/face_landmarker.task'];
+    const out = [];
+    for (const f of files) {
+      try { const r = await fetch(root() + f); out.push(f.split('/').pop() + ': ' + r.status + ' ' + (r.headers.get('content-type') || '')); } catch (e) { out.push(f.split('/').pop() + ': ' + e.message); }
+    }
+    out.push('wasm=' + (typeof WebAssembly) + ', webgl2=' + !!document.createElement('canvas').getContext('webgl2') + ', offscreen=' + (typeof OffscreenCanvas));
+    return out.join('\n');
+  };
+
+  BODY.detect = async function (kind, full, stage = () => {}) {
+    // Kết quả theo toạ độ của ảnh `full`, nhưng nhận diện trên bản thu nhỏ (nhanh hơn trên điện thoại).
+    const W = full.width, H = full.height, sc = Math.min(1, 640 / Math.max(W, H));
+    let canvas = full;
+    if (sc < 1) {
+      canvas = document.createElement('canvas');
+      canvas.width = Math.round(W * sc); canvas.height = Math.round(H * sc);
+      const x = canvas.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(full, 0, 0, canvas.width, canvas.height);
+    }
+    const ready = kind === 'face' ? !!faceP : !!poseP;
+    stage(ready ? 'Đang chuẩn bị…' : 'Đang tải bộ nhận diện (lần đầu mất vài giây)…');
+    await mod();
     if (kind === 'face') {
       const fm = await faceModel();
+      stage('Đang tìm khuôn mặt…');
+      await new Promise((r) => setTimeout(r, 30));
       const r = fm.detect(canvas);
       return { faces: (r.faceLandmarks || []).map((lm) => lm.map((p) => ({ x: p.x * W, y: p.y * H }))) };
     }
     const pm = await poseModel();
+    stage('Đang nhận diện dáng người…');
+    await new Promise((r) => setTimeout(r, 30));
     const r = pm.detect(canvas);
     const masks = r.segmentationMasks || [];
     const poses = (r.landmarks || []).map((lm, i) => {
