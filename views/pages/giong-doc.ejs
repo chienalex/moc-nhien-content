@@ -41,7 +41,7 @@
             <% voices.forEach(function (v, i) { %>
               <div class="tts-voice">
                 <label class="chip"><input type="radio" name="voice" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>><span class="chip-box"><%= v.name %></span></label>
-                <button class="tts-play" type="button" data-sample="/tts/mau/<%= v.id %>.mp3" aria-label="Nghe thử giọng <%= v.name %>"><%- icon('play', 'icon icon-play') %><%- icon('stop', 'icon icon-stop') %></button>
+                <button class="tts-play" type="button" data-sample="/tts/mau/<%= v.id %>.mp3?v=2" aria-label="Nghe thử giọng <%= v.name %>"><%- icon('play', 'icon icon-play') %><%- icon('stop', 'icon icon-stop') %></button>
               </div>
             <% }) %>
           </div>
