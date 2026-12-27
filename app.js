@@ -10,6 +10,7 @@ const rateLimit = require('express-rate-limit');
 const { site, industries, services, steps, promises, homeFaqs, findService } = require('./src/data');
 const { validateLead, sendToSheet } = require('./src/leads');
 const { voices, sampleText, maxChars, voiceFaqs } = require('./src/giong-doc');
+const photoApp = require('./src/chinh-anh');
 const { icon } = require('./src/icons');
 
 const app = express();
@@ -99,6 +100,31 @@ app.get('/giong-doc', (req, res) => {
   });
 });
 
+app.get(photoApp.slug, (req, res) => {
+  res.render('pages/chinh-anh', {
+    title: `App chỉnh sửa ảnh trên điện thoại miễn phí, chạy offline | ${site.name}`,
+    description: 'App chỉnh ảnh Mộc Nhiên Ads cho Android và trình duyệt: làm trắng da, xóa mụn, chỉnh dáng tự động, chèn chữ và logo, ghép ảnh. Miễn phí, chạy offline, ảnh không rời khỏi máy.',
+    canonical: site.url.replace(/\/$/, '') + photoApp.slug,
+    apk: photoApp.latestApk(),
+    apkUrl: photoApp.apkUrl,
+    webApp: photoApp.webApp,
+    shots: photoApp.shots,
+    featureGroups: photoApp.featureGroups,
+    promises: photoApp.promises,
+    installSteps: photoApp.installSteps,
+    faqs: photoApp.faqs,
+  });
+});
+
+// Tải APK từ chính tên miền (luôn là bản mới nhất trong thư mục dist).
+app.get(photoApp.apkUrl, (req, res, next) => {
+  const apk = photoApp.latestApk();
+  if (!apk) return next();
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/vnd.android.package-archive');
+  res.download(apk.file, apk.name);
+});
+
 app.get('/cam-on', (req, res) => {
   res.render('pages/thanks', { title: `Cảm ơn bạn | ${site.name}`, description: site.description, noindex: true });
 });
@@ -149,7 +175,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   const base = site.url.replace(/\/$/, '');
-  const urls = ['/', '/giong-doc', ...services.map((s) => `/dich-vu/${s.slug}`)];
+  const urls = ['/', '/giong-doc', photoApp.slug, ...services.map((s) => `/dich-vu/${s.slug}`)];
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)

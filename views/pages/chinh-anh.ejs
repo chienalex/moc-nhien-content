@@ -1,0 +1,112 @@
+<%- include('../partials/head') %>
+
+<section class="page-hero app-hero" aria-labelledby="page-title">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Đường dẫn">
+      <a href="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">App chỉnh sửa ảnh</span>
+    </nav>
+    <div class="app-hero-grid">
+      <div class="app-hero-copy">
+        <p class="eyebrow">Công cụ miễn phí · Chạy offline</p>
+        <h1 class="display display-sm" id="page-title">App chỉnh sửa ảnh trên điện thoại</h1>
+        <p class="page-headline">Mộc Nhiên Ads: làm đẹp da, chỉnh dáng tự động, chèn chữ, ghép ảnh.</p>
+        <p class="lead">Chỉnh ảnh sản phẩm và ảnh chân dung ngay trên điện thoại, không cần mạng. Ảnh không rời khỏi máy của bạn, lưu ra sạch, không dán logo app.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="<%= apkUrl %>" download data-apk><%- icon('download') %> Tải app cho Android</a>
+          <a class="btn btn-ghost btn-lg" href="<%= webApp %>"><%- icon('arrow') %> Dùng ngay trên trình duyệt</a>
+        </div>
+        <p class="app-meta">
+          <% if (apk) { %>Phiên bản <%= apk.version %> · <%= apk.sizeMb %> MB · Android 5.0 trở lên.<% } else { %>Android 5.0 trở lên.<% } %>
+          iPhone: mở bản trình duyệt bằng Safari → <strong>Chia sẻ</strong> → <strong>Thêm vào MH chính</strong>.
+        </p>
+      </div>
+
+      <div class="app-shots" aria-label="Ảnh màn hình app">
+        <% shots.forEach(function (s, i) { %>
+          <figure class="app-shot app-shot-<%= i + 1 %>">
+            <img src="<%= s.src %>" alt="<%= s.alt %>" width="390" height="844" loading="<%= i === 0 ? 'eager' : 'lazy' %>" decoding="async">
+            <figcaption><%= s.caption %></figcaption>
+          </figure>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="promise-strip" aria-label="Điểm nổi bật của app">
+  <div class="container promise-grid">
+    <% promises.forEach(function (p) { %>
+      <div class="promise reveal">
+        <span class="promise-icon"><%- icon(p.icon) %></span>
+        <div><h2 class="promise-title"><%= p.title %></h2><p><%= p.text %></p></div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="section" id="tinh-nang" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-head split reveal">
+      <div>
+        <p class="eyebrow">Tính năng</p>
+        <h2 class="h2" id="features-title">Đủ để có một tấm ảnh<br>đẹp, đăng bán ngay.</h2>
+      </div>
+      <p class="lead">Mỗi công cụ đều có nút hoàn tác và nút giữ để so với ảnh gốc, chỉnh thoải mái mà không sợ hỏng ảnh.</p>
+    </div>
+    <div class="service-grid">
+      <% featureGroups.forEach(function (g, i) { %>
+        <article class="service-card app-feature reveal">
+          <div class="service-top">
+            <span class="service-num"><%= String(i + 1).padStart(2, '0') %></span>
+            <span class="service-icon"><%- icon(g.icon) %></span>
+          </div>
+          <h3 class="service-name"><%= g.name %></h3>
+          <p class="service-short"><%= g.short %></p>
+          <ul class="service-points">
+            <% g.points.forEach(function (pt) { %><li><%- icon('check') %><%= pt %></li><% }) %>
+          </ul>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section process" id="cai-dat" aria-labelledby="install-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Cài đặt trên Android</p>
+      <h2 class="h2" id="install-title">Bốn bước, chưa tới một phút.</h2>
+    </div>
+    <ol class="steps">
+      <% installSteps.forEach(function (st, i) { %>
+        <li class="step reveal">
+          <span class="step-num"><%= String(i + 1).padStart(2, '0') %></span>
+          <h3 class="step-title"><%= st.title %></h3>
+          <p><%= st.text %></p>
+        </li>
+      <% }) %>
+    </ol>
+    <div class="hero-actions app-install-cta reveal">
+      <a class="btn btn-primary btn-lg" href="<%= apkUrl %>" download data-apk><%- icon('download') %> Tải app cho Android</a>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/faq') %>
+
+<section class="section final-cta" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta-panel reveal">
+      <div>
+        <p class="eyebrow">Ảnh đẹp rồi, còn thiếu bài viết?</p>
+        <h2 class="h2" id="cta-title">Để Mộc Nhiên viết bài và chạy quảng cáo cho bạn.</h2>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="/#dich-vu">Xem dịch vụ <%- icon('arrow') %></a>
+        <a class="btn btn-ghost btn-lg" href="<%= site.zalo %>" target="_blank" rel="noopener"><%- icon('chat') %> Nhắn Zalo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/foot') %>
