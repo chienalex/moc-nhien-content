@@ -30,6 +30,7 @@ test('chuẩn hoá văn bản quảng cáo', () => {
     ['Mua 3 tặng 1', 'Mua ba tặng một'],
     ['🔥 SIÊU SALE 🔥', 'siêu sale'],
     ['Áo & quần', 'Áo và quần'],
+    ['Giọng đọc A.I trên web, dùng A.I. nhé, thích AI.', 'Giọng đọc ây ai trên web, dùng ây ai nhé, thích ây ai.'],
     ['Ship TP.HCM', 'Ship thành phố Hồ Chí Minh'],
     ['Kết quả 100 người, 5 màu', 'Kết quả một trăm người, năm màu'],
     ['Xem https://mocnhienads.com nhé', 'Xem nhé'],

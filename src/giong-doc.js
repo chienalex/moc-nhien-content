@@ -4,8 +4,11 @@ const voices = [
   { id: 5, name: 'Nam 1' }, { id: 6, name: 'Nam 2' }, { id: 7, name: 'Nam 3' }, { id: 8, name: 'Nam 4' }, { id: 9, name: 'Nam 5' },
 ];
 
-const sampleText =
-  'Mộc Nhiên viết bài quảng cáo, chạy Facebook Ads, chăm sóc Fanpage và tư vấn marketing cho chủ shop và Ads thủ — chữ chân thật, số liệu rõ ràng.';
+const sampleText = [
+  'Mộc Nhiên viết bài quảng cáo, chạy Facebook Ads, chăm sóc Fanpage và tư vấn marketing cho chủ shop và Ads thủ — chữ chân thật, số liệu rõ ràng.',
+  'Liên hệ qua zalo 0964.646.205.',
+  'Chào mừng các bạn đang dùng chuyển đổi giọng đọc A.I trên website Mộc Nhiên. File âm thanh này các bạn có thể dùng để lồng trong video quảng cáo.',
+].join('\n');
 
 const maxChars = 5000;
 

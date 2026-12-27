@@ -70,7 +70,7 @@
     ['TP\\.?\\s?HCM|TPHCM', 'thành phố Hồ Chí Minh'], ['HCM', 'Hồ Chí Minh'], ['HN', 'Hà Nội'],
     ['SĐT|sđt', 'số điện thoại'], ['ĐT', 'điện thoại'], ['ĐC|đ/c', 'địa chỉ'], ['CSKH', 'chăm sóc khách hàng'],
     ['KH', 'khách hàng'], ['SP|sp', 'sản phẩm'], ['CTKM', 'chương trình khuyến mãi'], ['VIP', 'víp'], ['v\\.v\\.?', 'vân vân'],
-    ['ib', 'inbox'], ['AI', 'ây ai'], ['TMV', 'thẩm mỹ viện'], ['BĐS', 'bất động sản'],
+    ['ib', 'inbox'], ['A\\.I(?:\\.(?=\\s+[a-zà-ỹđ]))?|AI', 'ây ai'], ['TMV', 'thẩm mỹ viện'], ['BĐS', 'bất động sản'],
   ].map(function (p) { return [new RegExp('(^|[^' + CHU + '0-9])(?:' + p[0] + ')' + HET, 'g'), '$1' + p[1]]; });
 
   var SIZE = { S: 'ét', M: 'em', L: 'eo', XL: 'ích eo', XXL: 'hai ích eo', XS: 'ích ét' };

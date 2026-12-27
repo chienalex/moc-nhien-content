@@ -3,7 +3,7 @@
    Cách chạy mô hình bám theo mã mẫu MIT của Supertonic và bản C++ trong sherpa-onnx. */
 /* global ort, ChuanHoa */
 'use strict';
-importScripts('/giong-doc/may/vendor/ort.wasm.min.js', '/tts/chuan-hoa.js?v=1');
+importScripts('/giong-doc/may/vendor/ort.wasm.min.js', '/tts/chuan-hoa.js?v=2');
 
 ort.env.wasm.wasmPaths = '/giong-doc/may/vendor/';
 // Đa luồng chỉ chạy được khi trang được cách ly (header COOP/COEP); nếu không thì dùng 1 luồng.
