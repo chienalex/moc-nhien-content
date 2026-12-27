@@ -125,16 +125,17 @@ function gotLang(a) {
   return a.subarray(Math.max(0, i - 1300), Math.min(a.length, j + 2600));
 }
 
-function dongWav(mau) {
-  const b = new ArrayBuffer(44 + mau.length * 2), v = new DataView(b);
+function dongWav(cac, dai) {
+  const b = new ArrayBuffer(44 + dai * 2), v = new DataView(b);
   const chu = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  chu(0, 'RIFF'); v.setUint32(4, 36 + mau.length * 2, true); chu(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  chu(0, 'RIFF'); v.setUint32(4, 36 + dai * 2, true); chu(8, 'WAVEfmt '); v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, HZ, true); v.setUint32(28, HZ * 2, true);
-  v.setUint16(32, 2, true); v.setUint16(34, 16, true); chu(36, 'data'); v.setUint32(40, mau.length * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); chu(36, 'data'); v.setUint32(40, dai * 2, true);
   let dinh = 0;
-  for (let i = 0; i < mau.length; i++) dinh = Math.max(dinh, Math.abs(mau[i]));
+  for (const mau of cac) for (let i = 0; i < mau.length; i++) dinh = Math.max(dinh, Math.abs(mau[i]));
   const he = dinh > 0 ? Math.min(4, 0.89 / dinh) : 1; // đưa âm lượng về mức −1 dB
-  for (let i = 0; i < mau.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, mau[i] * he)) * 32767, true);
+  let o = 44;
+  for (const mau of cac) for (let i = 0; i < mau.length; i++, o += 2) v.setInt16(o, Math.max(-1, Math.min(1, mau[i] * he)) * 32767, true);
   return b;
 }
 
@@ -159,17 +160,15 @@ async function doc({ text, giong, tocDo, soBuoc }, luot) {
     for (let i = 0; i < doan.length; i++) {
       const a = await docCau(m, doan[i].text, giong, tocDo, soBuoc, luot);
       if (!a) return;
-      mau.push(gotLang(a));
+      mau.push(gotLang(a).slice());
       if (i < doan.length - 1) mau.push(new Float32Array(Math.round(doan[i].nghi / tocDo * HZ)));
       da += doan[i].text.length;
       postMessage({ loai: 'doc', phan: da / tongChu });
     }
     if (luot !== huy) return;
-    const het = new Float32Array(mau.reduce((s, a) => s + a.length, 0));
-    let o = 0;
-    for (const a of mau) { het.set(a, o); o += a.length; }
-    const wav = dongWav(het);
-    postMessage({ loai: 'xong', wav, giay: het.length / HZ }, [wav]);
+    const dai = mau.reduce((s, a) => s + a.length, 0);
+    const wav = dongWav(mau, dai);
+    postMessage({ loai: 'xong', wav, giay: dai / HZ }, [wav]);
   } catch (err) {
     if (luot !== huy) return;
     if (!err.ma) console.error(err);

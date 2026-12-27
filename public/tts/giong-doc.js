@@ -63,7 +63,7 @@
   }
 
   function taoWorker() {
-    worker = new Worker('/giong-doc/may/worker.js?v=2');
+    worker = new Worker('/giong-doc/may/worker.js?v=3');
     worker.onmessage = function (e) {
       var d = e.data;
       if (!dangChay) return;
@@ -75,7 +75,7 @@
         if (!daBaoDoc) { daBaoDoc = true; batDau = Date.now(); hint.hidden = true; }
         bar.style.transform = 'scaleX(' + d.phan + ')';
         var con = d.phan > 0 ? Math.ceil((Date.now() - batDau) / 1000 * (1 - d.phan) / d.phan) : 0;
-        trangThai('Đang tạo giọng đọc…' + (con > 1 ? ' còn khoảng ' + con + ' giây' : ''));
+        trangThai('Đang tạo giọng đọc…' + (con > 90 ? ' còn khoảng ' + Math.round(con / 60) + ' phút, bạn giữ trang này mở nhé' : con > 1 ? ' còn khoảng ' + con + ' giây' : ''));
       } else if (d.loai === 'xong') {
         chay(false);
         trangThai('');
