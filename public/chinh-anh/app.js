@@ -1,4 +1,4 @@
-/* Phương Chiến chỉnh sửa ảnh: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
+/* Mộc Nhiên Ads: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
 'use strict';
 (function () {
   const IMG = self.IMG;
@@ -1070,7 +1070,7 @@
         row.append(input);
         body.append(row);
         button(row, 'Thêm chữ', () => {
-          const t = input.value.trim() || 'Phương Chiến';
+          const t = input.value.trim() || 'Mộc Nhiên Ads';
           add({ type: 'text', text: t, font: cur.font, color: cur.color, stroke: cur.stroke, bg: cur.bg, shadow: cur.shadow, x: 0.5, y: 0.5, s: 0.085, rot: 0 });
           input.value = '';
           updateUndo();
@@ -1148,7 +1148,7 @@
           im.src = url;
         });
         try { savedBtn.hidden = !localStorage.getItem(LS); } catch (e) { savedBtn.hidden = true; }
-        button(row, 'Chữ Phương Chiến', async () => {
+        button(row, 'Chữ Mộc Nhiên Ads', async () => {
           await loadFonts();
           const c = mk(1100, 220), x = c.getContext('2d');
           x.fillStyle = '#2E4A3A'; rr(x, 0, 30, 160, 160, 38); x.fill();
@@ -1157,8 +1157,8 @@
           x.fillStyle = '#F6F1E7'; rr(x, 53, 57, 54, 16, 8); x.fill();
           x.font = '700 96px "Playfair Display", serif'; x.fillStyle = '#ffffff'; x.textBaseline = 'middle';
           x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10;
-          x.fillText('Phương Chiến', 190, 112);
-          const w = Math.ceil(190 + x.measureText('Phương Chiến').width + 28);
+          x.fillText('Mộc Nhiên Ads', 190, 112);
+          const w = Math.ceil(190 + x.measureText('Mộc Nhiên Ads').width + 28);
           const t = mk(w, 220); t.getContext('2d').drawImage(c, 0, 0);
           addLogo(t, 'brand');
         });
@@ -1374,6 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
+  const APP_VER = '2.9';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1393,18 +1394,43 @@
       const key = JSON.stringify(t.map((r) => r.map((v) => v.toFixed(3))).sort());
       if (!seen.has(key)) { seen.add(key); out.push(t); }
     }));
-    return out.slice(0, 10);
+    // 1 ảnh dọc bên trái + các ảnh vuông xếp dọc bên phải (độ rộng cột phải tính theo tỉ lệ khung để ô vuông)
+    const side = (k, right) => ({ side: k, fn: (A) => {
+      const rw = Math.min(0.5, 1 / (k * A)), cells = [];
+      cells.push([right ? 0 : rw, 0, 1 - rw, 1]);
+      for (let i = 0; i < k; i++) cells.push([right ? 1 - rw : 0, i / k, rw, 1 / k]);
+      return cells;
+    } });
+    if (n >= 3 && n <= 5) out.splice(n === 4 ? 0 : 2, 0, side(n - 1, true), side(n - 1, false));
+    return out.slice(0, 12);
   }
+  const tplCells = (t, A) => (t.fn ? t.fn(A) : t);
 
-  function collageTool(images) {
+  function collageTool(images, prev) {
     const n = images.length;
     const tpls = collageTemplates(n);
     const st = { tpl: 0, aspect: 1, gap: 1.5, radius: 0, bg: '#ffffff', order: images.map((_, i) => i) };
-    const pans = images.map(() => ({ ox: 0, oy: 0, z: 1 }));
-    let canvas = mk(1, 1), drag = null, pinch = null, selCell = null, rects = [];
+    let pans = images.map(() => ({ ox: 0, oy: 0, z: 1 }));
+    if (prev) { Object.assign(st, prev.st, { tpl: 0 }); pans = prev.pans; }
+    const carry = () => ({ st: { ...st, order: [...st.order] }, pans });
+    function removeImage(k) {
+      const keepIdx = images.map((_, i) => i).filter((i) => i !== k);
+      const order = st.order.filter((i) => i !== k).map((i) => keepIdx.indexOf(i));
+      openToolObj(collageTool(keepIdx.map((i) => images[i]), { st: { ...st, order }, pans: keepIdx.map((i) => pans[i]) }));
+    }
+    let canvas = mk(1, 1), drag = null, pinch = null, selCell = null, rects = [], thumbEls = [], selNote = null, delSel = null;
+    // Đồng bộ ô đang chọn trên khung với ảnh nhỏ ở hàng dưới
+    function syncSel() {
+      const ii = selCell == null ? -1 : st.order[selCell];
+      thumbEls.forEach((t, i) => t.classList.toggle('sel', i === ii));
+      if (thumbEls[0]) thumbEls[0].parentNode.classList.toggle('has-sel', ii >= 0);
+      if (ii >= 0 && thumbEls[ii]) thumbEls[ii].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      if (selNote) selNote.textContent = ii >= 0 ? `Đang chọn ảnh số ${ii + 1} · chạm ô khác để đổi chỗ` : (n < 2 ? 'Bấm ô "+" để chọn thêm ít nhất 1 ảnh nữa' : `Đang ghép ${n} ảnh · chạm 1 ô để chọn ảnh cần xóa (bản ${APP_VER})`);
+      if (delSel) delSel.style.display = ii >= 0 && n > 1 ? '' : 'none';
+    }
     function cellRects(OW, OH) {
       const g = (Math.min(OW, OH) * st.gap) / 100;
-      return tpls[st.tpl].map(([x, y, w, h]) => {
+      return tplCells(tpls[st.tpl], st.aspect).map(([x, y, w, h]) => {
         let X = x * OW + g / 2, Y = y * OH + g / 2, CW = w * OW - g, CH = h * OH - g;
         if (x < 0.001) { X += g / 2; CW -= g / 2; }
         if (x + w > 0.999) CW -= g / 2;
@@ -1446,30 +1472,78 @@
       title: `Ghép ${n} ảnh`, canvas, zoom: false, noBase: true, replacesImage: true,
       hint: 'Kéo để căn ảnh · Chạm 2 ô để đổi chỗ · 2 ngón để phóng to ảnh trong ô',
       build(body) {
+        const strip = el('div', 'thumbs');
+        thumbEls = images.map((img, i) => {
+          const w = el('div', 'thumb');
+          w.addEventListener('click', (e) => {
+            if (e.target.closest('.thumb-del')) return;
+            const ci = st.order.indexOf(i);
+            selCell = selCell === ci ? null : ci; syncSel(); draw();
+          });
+          const num = el('span', 'thumb-num'); num.textContent = i + 1;
+          const c = mk(112, 112), x = c.getContext('2d'), s = Math.max(112 / img.width, 112 / img.height);
+          x.drawImage(img, (112 - img.width * s) / 2, (112 - img.height * s) / 2, img.width * s, img.height * s);
+          w.append(c, num);
+          if (n > 1) {
+            const del = el('button', 'thumb-del');
+            del.type = 'button'; del.textContent = '×'; del.setAttribute('aria-label', `Xóa ảnh ${i + 1}`);
+            del.addEventListener('click', () => removeImage(i));
+            w.append(del);
+          }
+          strip.append(w);
+          return w;
+        });
+        if (n < 9) {
+          const add = el('button', 'thumb thumb-add btn-add');
+          add.type = 'button'; add.textContent = '+'; add.setAttribute('aria-label', 'Thêm ảnh');
+          add.addEventListener('click', () => { collageKeep = { images, carry: carry() }; collageInput.value = ''; collageInput.click(); });
+          strip.append(add);
+        }
+        body.append(strip);
+        const row = el('div', 'btnrow');
+        selNote = el('span', 'note');
+        row.append(selNote);
+        delSel = button(row, 'Xóa ảnh này', () => { if (selCell != null) removeImage(st.order[selCell]); }, 'btn-small btn-danger');
+        body.append(row);
+        syncSel();
         const lay = el('div', 'layouts');
         const lbtns = tpls.map((t, i) => {
           const b = el('button', 'lay' + (i === st.tpl ? ' on' : ''));
           b.type = 'button';
           const c = mk(88, 88), x = c.getContext('2d');
           x.fillStyle = '#c8703a';
-          t.forEach(([cx, cy, w, h]) => x.fillRect(cx * 88 + 3, cy * 88 + 3, w * 88 - 6, h * 88 - 6));
+          tplCells(t, 1).forEach(([cx, cy, w, h]) => x.fillRect(cx * 88 + 3, cy * 88 + 3, w * 88 - 6, h * 88 - 6));
           b.append(c);
           b.addEventListener('click', () => { st.tpl = i; lbtns.forEach((z) => z.classList.toggle('on', z === b)); refresh(); });
           lay.append(b);
           return b;
         });
         body.append(lay);
-        chipRow(body, [{ id: 1, label: '1:1' }, { id: 0.8, label: '4:5' }, { id: 0.75, label: '3:4' }, { id: 0.5625, label: '9:16' }, { id: 1.3333, label: '4:3' }, { id: 1.7778, label: '16:9' }], 1, (v) => { st.aspect = +v; refresh(); });
+        chipRow(body, [{ id: 1, label: '1:1' }, { id: 0.8, label: '4:5' }, { id: 0.75, label: '3:4' }, { id: 0.5625, label: '9:16' }, { id: 1.3333, label: '4:3' }, { id: 1.7778, label: '16:9' }], st.aspect, (v) => { st.aspect = +v; refresh(); });
         slider(body, { label: 'Khoảng cách', min: 0, max: 6, step: 0.5, value: st.gap, def: 1.5, onInput: (v) => { st.gap = v; refresh(); } });
-        slider(body, { label: 'Bo góc', min: 0, max: 15, value: 0, onInput: (v) => { st.radius = v; refresh(); } });
+        slider(body, { label: 'Bo góc', min: 0, max: 15, value: st.radius, onInput: (v) => { st.radius = v; refresh(); } });
         swatches(body, ['#ffffff', '#f6f1e7', '#000000', '#2e4a3a', '#c8703a', '#ff8fab', '#d9c7a7'], st.bg, (c) => { st.bg = c; refresh(); });
       },
       init() { const r = render(1080); canvas = r.out; rects = r.rs; tool.canvas = canvas; },
       drawOverlay(ctx, m) {
-        if (selCell == null || !rects[selCell]) return;
-        const [X, Y, W, H] = rects[selCell];
-        ctx.save(); ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 3;
-        ctx.strokeRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        ctx.save();
+        if (selCell != null) rects.forEach(([X, Y, W, H], ci) => {
+          if (ci === selCell) return;
+          ctx.fillStyle = 'rgba(0,0,0,.6)';
+          ctx.fillRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        });
+        rects.forEach(([X, Y], ci) => {
+          const on = ci === selCell, r = on ? 15 : 12, cx = m.ox + X * m.sc + r + 6, cy = m.oy + Y * m.sc + r + 6;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fillStyle = on ? '#c8703a' : 'rgba(0,0,0,.55)'; ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = `700 ${on ? 17 : 14}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(st.order[ci] + 1), cx, cy + 1);
+        });
+        if (selCell != null && rects[selCell]) {
+          const [X, Y, W, H] = rects[selCell];
+          ctx.strokeStyle = '#c8703a'; ctx.lineWidth = 5;
+          ctx.strokeRect(m.ox + X * m.sc, m.oy + Y * m.sc, W * m.sc, H * m.sc);
+        }
         ctx.restore();
       },
       pointerDown(p) {
@@ -1498,6 +1572,7 @@
             selCell = null;
             refresh();
           } else selCell = null;
+          syncSel();
           draw();
         }
         drag = null;
@@ -1511,7 +1586,9 @@
           refresh();
         } else pinch = null;
       },
-      apply() { const { out } = render(MAX_WORK); return ctxOf(out).getImageData(0, 0, out.width, out.height); },
+      apply() {
+        if (n < 2) { toast('Hãy bấm ô "+" để chọn thêm ảnh'); return null; }
+        const { out } = render(MAX_WORK); return ctxOf(out).getImageData(0, 0, out.width, out.height); },
     };
     return tool;
   }
@@ -1519,15 +1596,20 @@
   const collageInput = el('input');
   collageInput.type = 'file'; collageInput.accept = 'image/*'; collageInput.multiple = true; collageInput.hidden = true;
   document.body.append(collageInput);
+  let collageKeep = null;
   function startCollage() {
+    collageKeep = null;
     if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Bắt đầu ghép ảnh mới?')) return;
     collageInput.value = '';
     collageInput.click();
   }
   collageInput.addEventListener('change', async () => {
-    const files = [...collageInput.files].filter((f) => !f.type || f.type.startsWith('image/')).slice(0, 9);
-    if (files.length < 2) { toast('Hãy chọn từ 2 đến 9 ảnh để ghép'); return; }
-    if (collageInput.files.length > 9) toast('Chỉ ghép tối đa 9 ảnh, đã lấy 9 ảnh đầu');
+    const keepObj = collageKeep;
+    collageKeep = null;
+    const keep = keepObj ? keepObj.images : [];
+    const files = [...collageInput.files].filter((f) => !f.type || f.type.startsWith('image/')).slice(0, 9 - keep.length);
+    if (!files.length) return;
+    if (collageInput.files.length + keep.length > 9) toast('Chỉ ghép tối đa 9 ảnh');
     const imgs = await work('Đang mở ảnh…', async () => {
       const out = [];
       for (const f of files) {
@@ -1541,9 +1623,124 @@
       }
       return out;
     });
-    if (imgs.length < 2) { toast('Không đọc được đủ ảnh để ghép'); return; }
-    openToolObj(collageTool(imgs));
+    const all = keep.concat(imgs);
+    if (!all.length) { toast('Không đọc được ảnh'); return; }
+    let prev = null;
+    if (keepObj) {
+      const c = keepObj.carry;
+      prev = { st: { ...c.st, order: c.st.order.concat(imgs.map((_, i) => keep.length + i)) }, pans: c.pans.concat(imgs.map(() => ({ ox: 0, oy: 0, z: 1 }))) };
+    }
+    openToolObj(collageTool(all, prev));
+    if (all.length < 2) toast('Bấm ô "+" để chọn thêm ảnh ghép', 3500);
   });
+
+  /* ================= CHỈNH DÁNG / MẶT TỰ ĐỘNG (nhận diện cơ thể) ================= */
+  function autoTool(kind) {
+    return () => {
+      const src = S.preview, w = src.width, h = src.height;
+      const F = { w, h, dx: new Float32Array(w * h), dy: new Float32Array(w * h) };
+      const canvas = mk(w, h), cctx = ctxOf(canvas);
+      cctx.putImageData(src, 0, 0);
+      const FEAT = kind === 'face' ? BODY.FACE_FEATURES : BODY.BODY_FEATURES;
+      const vals = {};
+      FEAT.forEach((f) => (vals[f.key] = 0));
+      let det = null, queued = false, bodyEl = null;
+      const changed = () => FEAT.some((f) => vals[f.key]);
+      function refresh() {
+        if (queued || !det) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          BODY.buildField(F, kind, det, vals);
+          let out = IMG.warpFull(src, F.dx, F.dy, w, h);
+          const band = BODY.legBand(kind, det, vals, h);
+          if (band) out = IMG.stretchBand(out, band.y1, band.y2, band.amt);
+          if (canvas.width !== out.width || canvas.height !== out.height) { canvas.width = out.width; canvas.height = out.height; }
+          cctx.putImageData(out, 0, 0);
+          draw();
+        });
+      }
+      function buildUI(avail) {
+        bodyEl.innerHTML = '';
+        const feats = FEAT.filter((f) => avail[f.key]);
+        const missing = FEAT.filter((f) => !avail[f.key]);
+        let cur = feats[0];
+        const btns = chipRow(bodyEl, feats.map((f) => ({ id: f.key, label: f.label })), cur.key, (k) => {
+          cur = feats.find((f) => f.key === k);
+          s.setRange(cur.min, cur.max);
+          s.set(vals[k], cur.label);
+        });
+        const s = slider(bodyEl, {
+          label: cur.label, min: cur.min, max: cur.max, value: 0,
+          onInput: (v) => { vals[cur.key] = v; btns[cur.key].classList.toggle('changed', v !== 0); refresh(); },
+        });
+        if (missing.length) {
+          const note = el('p', 'note');
+          note.textContent = 'Không thấy rõ trong ảnh: ' + missing.map((f) => f.label).join(', ') + '.';
+          bodyEl.append(note);
+        }
+      }
+      const tool = {
+        title: kind === 'face' ? 'Mặt tự động' : 'Dáng tự động',
+        canvas, zoom: true,
+        build(body) {
+          bodyEl = body;
+          const p = el('p', 'note');
+          p.textContent = kind === 'face' ? 'Đang tìm khuôn mặt…' : 'Đang nhận diện dáng người…';
+          body.append(p);
+        },
+        async init() {
+          const key = kind;
+          let res = S.detCache && S.detCache.base === S.base ? S.detCache[key] : null;
+          if (!res) {
+            const t0 = Date.now();
+            let label = 'Đang chuẩn bị…';
+            const tick = setInterval(() => { $('#busyText').textContent = `${label} ${Math.round((Date.now() - t0) / 1000)} giây`; }, 500);
+            let timer = 0;
+            tool.dispose = () => { clearInterval(tick); clearTimeout(timer); BODY.cancel('Đã hủy'); };
+            try {
+              res = await work(label, () => Promise.race([
+                BODY.detect(kind, S.previewCanvas, (l) => { label = l; $('#busyText').textContent = l; }),
+                new Promise((_, rej) => { timer = setTimeout(() => { const e = new Error('Quá 60 giây ở bước: ' + label); BODY.cancel(e.message); rej(e); }, 60000); }),
+              ]));
+            } catch (e) {
+              clearInterval(tick); clearTimeout(timer); tool.dispose = null;
+              if (S.tool !== tool) return; // người dùng đã bấm thoát
+              closeTool();
+              let diag = '';
+              try { diag = await BODY.diagnose(); } catch (x) { /* bỏ qua */ }
+              const logs = e && e.logs && e.logs.length ? '\n\nLog: ' + e.logs.join('\n') : '';
+              showError('Chưa nhận diện được', (e && e.message ? e.message : String(e)) + logs + '\n\n' + diag + '\n\nBản ' + APP_VER + ' · Có thể bấm thử lại.');
+              return;
+            }
+            clearInterval(tick); clearTimeout(timer); tool.dispose = null;
+            if (!S.detCache || S.detCache.base !== S.base) S.detCache = { base: S.base };
+            S.detCache[key] = res;
+          }
+          if (S.tool !== tool) return;
+          const avail = BODY.available(kind, res);
+          if (!Object.values(avail).some(Boolean)) {
+            closeTool();
+            toast(kind === 'face' ? 'Không tìm thấy khuôn mặt trong ảnh' : 'Không nhận ra dáng người. Hãy chọn ảnh thấy rõ người, hoặc dùng công cụ chỉnh tay.', 4500);
+            return;
+          }
+          det = res;
+          buildUI(avail);
+          const n = kind === 'face' ? res.faces.length : res.poses.length;
+          toast(kind === 'face' ? `Đã nhận ra ${n} khuôn mặt · kéo thanh trượt để chỉnh` : `Đã nhận ra ${n} người · chọn bộ phận rồi kéo thanh trượt`, 3200);
+        },
+        apply() {
+          if (!det || !changed()) return null;
+          BODY.buildField(F, kind, det, vals);
+          let out = IMG.warpFull(S.base, F.dx, F.dy, w, h);
+          const band = BODY.legBand(kind, det, vals, h);
+          if (band) out = IMG.stretchBand(out, band.y1, band.y2, band.amt);
+          return out;
+        },
+      };
+      return tool;
+    };
+  }
 
   /* ---------------- Danh mục công cụ ---------------- */
   const TOOLS = {
@@ -1586,11 +1783,9 @@
       label: 'Làm nét', icon: 'sparkle',
       create: sliderTool({ title: 'Làm nét ảnh', hint: 'Làm rõ chi tiết ảnh bị mờ', params: [{ key: 'v', label: 'Làm nét', min: 0, max: 100 }], render: (img, v, c) => IMG.enhance(img, v.v, c) }),
     },
-    waist: { label: 'Bóp eo', icon: 'waist', create: liquifyTool({ title: 'Bóp eo', hint: 'Đặt ngón tay ở mép eo, đẩy nhẹ vào trong', mode: 'push' }) },
-    arm: { label: 'Bóp tay', icon: 'arm', create: liquifyTool({ title: 'Bóp tay', hint: 'Giữ ngón tay trên bắp tay để thu nhỏ, hoặc chọn Đẩy vào', mode: 'shrink' }) },
     tall: { label: 'Làm cao', icon: 'height', create: heightTool },
-    slim: { label: 'Thon mặt', icon: 'vface', create: liquifyTool({ title: 'Thon mặt', hint: 'Đặt ngón tay ở má / cằm, đẩy nhẹ vào trong. 2 ngón để phóng to', mode: 'push', size: 45, power: 40 }) },
-    eyes: { label: 'To mắt', icon: 'eye', create: liquifyTool({ title: 'To mắt', hint: 'Phóng to ảnh, chỉnh cỡ cọ vừa mắt rồi chạm giữ lên mắt', mode: 'grow', size: 30, power: 35 }) },
+    autobody: { label: 'Dáng tự động', icon: 'body', create: autoTool('body') },
+    autoface: { label: 'Mặt tự động', icon: 'vface', create: autoTool('face') },
     text: { label: 'Chữ', icon: 'type', create: decorTool('text') },
     logo: { label: 'Logo', icon: 'badge', create: decorTool('logo') },
     sticker: { label: 'Sticker', icon: 'sticker', create: decorTool('sticker') },
@@ -1603,7 +1798,7 @@
     chinh: { label: 'Màu', icon: 'sliders', items: ['adjust'] },
     cat: { label: 'Cắt xoay', icon: 'crop', items: ['crop'] },
     dep: { label: 'Làm đẹp', icon: 'face', items: ['whiten', 'smooth', 'acne', 'dark', 'tone', 'enhance'] },
-    dang: { label: 'Dáng', icon: 'body', items: ['slim', 'eyes', 'waist', 'arm', 'tall'] },
+    dang: { label: 'Dáng', icon: 'body', items: ['autobody', 'autoface', 'tall'] },
     trangtri: { label: 'Trang trí', icon: 'sticker', items: ['text', 'logo', 'sticker', 'frame', 'bokeh', 'collage'] },
   };
 
@@ -1615,6 +1810,7 @@
       b.type = 'button';
       b.addEventListener('click', () => {
         S.tab = id;
+        if (id === 'dang' && self.BODY) BODY.preload('body');
         renderTabs();
         renderMenu();
         if (t.items.length === 1) openTool(t.items[0]);
@@ -1634,6 +1830,11 @@
     });
   }
 
+  function showError(title, detail) {
+    $('#errTitle').textContent = title;
+    $('#errDetail').textContent = detail;
+    $('#errDialog').showModal();
+  }
   function openTool(key) {
     if (!S.base) { pickFile(); return; }
     openToolObj(TOOLS[key].create());
@@ -1755,6 +1956,7 @@
   $('#btnOpen').addEventListener('click', pickFile);
   $('#btnPick').addEventListener('click', pickFile);
   $('#btnCollage').addEventListener('click', () => startCollage());
+  $('#appVer').textContent = 'Phiên bản ' + APP_VER;
   document.addEventListener('dragover', (e) => e.preventDefault());
   document.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -1773,7 +1975,7 @@
     const blob = await work('Đang chuẩn bị ảnh…', () => new Promise((r) => S.baseCanvas.toBlob(r, 'image/jpeg', quality)));
     if (!blob) { toast('Không tạo được ảnh, hãy thử lại.'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const name = `phuongchien-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+    const name = `mocnhienads-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
     saved = { blob, name, file: new File([blob], name, { type: 'image/jpeg' }) };
     $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${(blob.size / 1024 / 1024).toFixed(1)} MB · JPG`;
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [saved.file] }));
@@ -1788,7 +1990,7 @@
       const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(saved.blob); });
       const r = window.AndroidBridge.saveImage(b64, saved.name);
       dlg.close();
-      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album PhuongChien)'); } else toast('Chưa lưu được ảnh: ' + r);
+      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album MocNhienAds)'); } else toast('Chưa lưu được ảnh: ' + r);
       return;
     }
     const url = URL.createObjectURL(saved.blob);
@@ -1809,6 +2011,7 @@
     } catch (e) { /* người dùng đóng bảng chia sẻ */ }
   });
   $('#btnCloseSave').addEventListener('click', () => dlg.close());
+  $('#btnErrClose').addEventListener('click', () => $('#errDialog').close());
 
   /* ---------------- Thanh trên & bảng công cụ ---------------- */
   $('#btnUndo').addEventListener('click', undo);
@@ -1836,7 +2039,7 @@
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (isIOS && !standalone) $('#iosTip').hidden = false;
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.AndroidBridge) {
     navigator.serviceWorker.register('sw.js').then((reg) => {
       if (!navigator.serviceWorker.controller) {
         const sw = reg.installing || reg.waiting;
