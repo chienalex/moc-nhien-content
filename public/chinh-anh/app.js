@@ -1,4 +1,4 @@
-/* Phương Chiến chỉnh sửa ảnh: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
+/* Mộc Nhiên Ads: giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
 'use strict';
 (function () {
   const IMG = self.IMG;
@@ -1070,7 +1070,7 @@
         row.append(input);
         body.append(row);
         button(row, 'Thêm chữ', () => {
-          const t = input.value.trim() || 'Phương Chiến';
+          const t = input.value.trim() || 'Mộc Nhiên Ads';
           add({ type: 'text', text: t, font: cur.font, color: cur.color, stroke: cur.stroke, bg: cur.bg, shadow: cur.shadow, x: 0.5, y: 0.5, s: 0.085, rot: 0 });
           input.value = '';
           updateUndo();
@@ -1148,7 +1148,7 @@
           im.src = url;
         });
         try { savedBtn.hidden = !localStorage.getItem(LS); } catch (e) { savedBtn.hidden = true; }
-        button(row, 'Chữ Phương Chiến', async () => {
+        button(row, 'Chữ Mộc Nhiên Ads', async () => {
           await loadFonts();
           const c = mk(1100, 220), x = c.getContext('2d');
           x.fillStyle = '#2E4A3A'; rr(x, 0, 30, 160, 160, 38); x.fill();
@@ -1157,8 +1157,8 @@
           x.fillStyle = '#F6F1E7'; rr(x, 53, 57, 54, 16, 8); x.fill();
           x.font = '700 96px "Playfair Display", serif'; x.fillStyle = '#ffffff'; x.textBaseline = 'middle';
           x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 10;
-          x.fillText('Phương Chiến', 190, 112);
-          const w = Math.ceil(190 + x.measureText('Phương Chiến').width + 28);
+          x.fillText('Mộc Nhiên Ads', 190, 112);
+          const w = Math.ceil(190 + x.measureText('Mộc Nhiên Ads').width + 28);
           const t = mk(w, 220); t.getContext('2d').drawImage(c, 0, 0);
           addLogo(t, 'brand');
         });
@@ -1374,7 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.8';
+  const APP_VER = '2.9';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1975,7 +1975,7 @@
     const blob = await work('Đang chuẩn bị ảnh…', () => new Promise((r) => S.baseCanvas.toBlob(r, 'image/jpeg', quality)));
     if (!blob) { toast('Không tạo được ảnh, hãy thử lại.'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
-    const name = `phuongchien-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+    const name = `mocnhienads-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
     saved = { blob, name, file: new File([blob], name, { type: 'image/jpeg' }) };
     $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${(blob.size / 1024 / 1024).toFixed(1)} MB · JPG`;
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [saved.file] }));
@@ -1990,7 +1990,7 @@
       const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(saved.blob); });
       const r = window.AndroidBridge.saveImage(b64, saved.name);
       dlg.close();
-      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album PhuongChien)'); } else toast('Chưa lưu được ảnh: ' + r);
+      if (r === 'ok') { S.dirty = false; toast('Đã lưu vào thư viện ảnh (album MocNhienAds)'); } else toast('Chưa lưu được ảnh: ' + r);
       return;
     }
     const url = URL.createObjectURL(saved.blob);
