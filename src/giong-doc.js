@@ -4,12 +4,8 @@ const voices = [
   { id: 5, name: 'Nam 1' }, { id: 6, name: 'Nam 2' }, { id: 7, name: 'Nam 3' }, { id: 8, name: 'Nam 4' }, { id: 9, name: 'Nam 5' },
 ];
 
-const sampleText = [
-  'Đăng bài đều mà khách vẫn im lặng? Có thể bài viết của bạn chưa chạm đúng điều khách cần!',
-  'Mộc Nhiên lo giúp bạn trọn phần quảng cáo: viết bài bán hàng, chạy quảng cáo Facebook, chăm sóc Fanpage và tư vấn marketing.',
-  'Bài viết giao trong 24 đến 48 giờ. Số liệu báo cáo rõ ràng. Tiền quảng cáo nạp thẳng vào tài khoản của chính bạn.',
-  'Nhắn Zalo cho Mộc Nhiên ngay hôm nay để được tư vấn nhé!',
-].join('\n');
+const sampleText =
+  'Mộc Nhiên viết bài quảng cáo, chạy Facebook Ads, chăm sóc Fanpage và tư vấn marketing cho chủ shop và Ads thủ — chữ chân thật, số liệu rõ ràng.';
 
 const maxChars = 5000;
 
