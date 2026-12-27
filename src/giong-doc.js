@@ -4,8 +4,12 @@ const voices = [
   { id: 5, name: 'Nam 1' }, { id: 6, name: 'Nam 2' }, { id: 7, name: 'Nam 3' }, { id: 8, name: 'Nam 4' }, { id: 9, name: 'Nam 5' },
 ];
 
-const sampleText =
-  'Mặc thử 3 lần, lần nào cũng được hỏi mua ở đâu!\nChất vải mềm mát, không nhăn, tôn dáng cả ngày dài. Hôm nay giảm 30% cho 50 khách đầu tiên.\nNhắn tin ngay để giữ size nhé!';
+const sampleText = [
+  'Đăng bài đều mà khách vẫn im lặng? Có thể bài viết của bạn chưa chạm đúng điều khách cần!',
+  'Mộc Nhiên lo giúp bạn trọn phần quảng cáo: viết bài bán hàng, chạy quảng cáo Facebook, chăm sóc Fanpage và tư vấn marketing.',
+  'Bài viết giao trong 24 đến 48 giờ. Số liệu báo cáo rõ ràng. Tiền quảng cáo nạp thẳng vào tài khoản của chính bạn.',
+  'Nhắn Zalo cho Mộc Nhiên ngay hôm nay để được tư vấn nhé!',
+].join('\n');
 
 const maxChars = 5000;
 
