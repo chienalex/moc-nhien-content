@@ -7,7 +7,7 @@ const voices = [
 const sampleText = [
   'Mộc Nhiên viết bài quảng cáo, chạy Facebook Ads, chăm sóc Fanpage và tư vấn marketing cho chủ shop và Ads thủ.',
   'Liên hệ qua zalo 0964.646.205.',
-  'Chào mừng các bạn đang dùng chuyển đổi giọng đọc A.I trên website Mộc Nhiên. File âm thanh này, các bạn có thể dùng để lồng trong ghép vào video quảng cáo.',
+  'Chào mừng các bạn đang dùng chuyển đổi giọng đọc A.I trên website Mộc Nhiên. File âm thanh này, các bạn có thể dùng để lồng ghép vào video quảng cáo.',
 ].join('\n');
 
 const maxChars = 5000;
