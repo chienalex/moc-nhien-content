@@ -146,6 +146,15 @@ Lệnh cập nhật ở mục 4 đã gồm bước này; tệp có sẵn thì b�
 
 Sửa `worker.js`, `chuan-hoa.js` hoặc `giong-doc.js` thì tăng số `?v=` ở nơi gọi file đó. Kiểm tra phần đọc số: `npm test`.
 
+### Giọng Vbee (trả phí, chỉ dành cho Mộc Nhiên)
+Mở `https://mocnhienads.com/giong-doc?vbee`, chọn *Vbee*, nhập mật khẩu (máy đó được nhớ 30 ngày). Khách vào trang bình thường chỉ thấy giọng miễn phí.
+
+1. Mua gói Vbee **có quyền dùng API** (hỏi Vbee trước), tạo ứng dụng tại `https://studio.vbee.vn/apps` để lấy App ID và Token.
+2. Điền vào `~/moc-nhien-content/.env` trên hosting: `VBEE_APP_ID`, `VBEE_TOKEN`, `VBEE_PASSWORD` (tự đặt, từ 10 ký tự). Không đưa các giá trị này lên GitHub.
+3. Khởi động lại: `touch ~/moc-nhien-content/tmp/restart.txt`.
+
+Mỗi lần tạo giọng trừ điểm trong gói Vbee và văn bản được gửi sang Vbee. Token có hạn dùng: hết hạn thì tạo mã mới. Lỗi chi tiết nằm trong log, bắt đầu bằng `[vbee]`. Code: `src/vbee.js`.
+
 **Giấy phép:** mô hình Supertonic 3 (Supertone, OpenRAIL-M, có danh sách mục đích sử dụng bị cấm), ONNX Runtime Web (Microsoft, MIT).
 
 ---

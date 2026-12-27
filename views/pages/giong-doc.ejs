@@ -30,12 +30,34 @@
         <div class="tts-result" data-result hidden tabindex="-1">
           <p class="tts-result-title" data-result-title></p>
           <audio controls data-audio></audio>
-          <a class="btn btn-ghost btn-block" data-download><%- icon('download') %> Tải file âm thanh (WAV)</a>
+          <a class="btn btn-ghost btn-block" data-download><%- icon('download') %> <span data-download-label>Tải file âm thanh (WAV)</span></a>
         </div>
       </div>
 
       <div class="form-card tts-side">
+        <% if (vbee.show) { %>
         <fieldset class="field">
+          <legend>Nguồn giọng</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="source" value="free" <%= vbee.loggedIn ? '' : 'checked' %>><span class="chip-box">Miễn phí</span></label>
+            <label class="chip"><input type="radio" name="source" value="vbee" <%= vbee.loggedIn ? 'checked' : '' %>><span class="chip-box">Vbee</span></label>
+          </div>
+        </fieldset>
+        <div data-vbee data-logged-in="<%= vbee.loggedIn %>" hidden>
+          <div class="field" data-vbee-login>
+            <label for="vbee-pass">Mật khẩu giọng Vbee</label>
+            <input id="vbee-pass" type="password" autocomplete="current-password" data-vbee-pass>
+            <button class="btn btn-ghost btn-sm btn-block" type="button" data-vbee-enter>Mở giọng Vbee</button>
+            <p class="field-error" data-vbee-error role="alert"></p>
+          </div>
+          <div class="field" data-vbee-voices hidden>
+            <label for="vbee-voice">Chọn giọng Vbee</label>
+            <div class="select-wrap"><select id="vbee-voice" data-vbee-voice></select></div>
+            <p class="tts-note">Mỗi lần tạo giọng sẽ trừ điểm trong gói Vbee.</p>
+          </div>
+        </div>
+        <% } %>
+        <fieldset class="field" data-free>
           <legend>Chọn giọng</legend>
           <div class="tts-voices">
             <% voices.forEach(function (v, i) { %>
@@ -50,7 +72,7 @@
           <div class="tts-label-row"><label for="tts-speed">Tốc độ đọc</label><output for="tts-speed" data-speed-out>1,15×</output></div>
           <input id="tts-speed" class="tts-range" type="range" min="0.8" max="1.5" step="0.05" value="1.15" data-speed>
         </div>
-        <fieldset class="field tts-last">
+        <fieldset class="field tts-last" data-free>
           <legend>Chất lượng</legend>
           <div class="chips">
             <label class="chip"><input type="radio" name="quality" value="8" checked><span class="chip-box">Chuẩn</span></label>
@@ -80,5 +102,5 @@
   </div>
 </section>
 
-<script src="/tts/giong-doc.js?v=1" defer></script>
+<script src="/tts/giong-doc.js?v=2" defer></script>
 <%- include('../partials/foot') %>
