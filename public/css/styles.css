@@ -409,7 +409,7 @@ ul, ol { padding: 0; list-style: none; }
 .field label, .field legend { display: block; font-weight: 600; font-size: 15px; margin-bottom: 8px; padding: 0; }
 .req { color: var(--clay); }
 .optional, .legend-hint { font-weight: 400; color: var(--ink-soft); font-size: 14px; }
-.field input[type='text'], .field input[type='tel'], .field input[type='password'], .field select, .field textarea {
+.field input[type='text'], .field input[type='tel'], .field select, .field textarea {
   width: 100%; min-height: 52px; padding: 13px 16px; border-radius: 12px;
   border: 1.5px solid var(--line); background: var(--paper); font-size: 16px;
   transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
@@ -497,13 +497,6 @@ ul, ol { padding: 0; list-style: none; }
 .tts-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .tts-count, .tts output { font-size: 14px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .tts-hint { margin-top: 12px; font-size: 14.5px; color: var(--ink-soft); text-align: center; }
-.tts-side [hidden] { display: none; }
-.tts-side .btn { margin-top: 10px; }
-.tts-side .field-error:not(:empty) { display: block; }
-.tts-note { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
-.tts-pick { display: flex; align-items: center; gap: 6px; }
-.tts-pick .select-wrap { flex: 1; min-width: 0; }
-.tts-play:disabled { opacity: 0.35; cursor: default; }
 .tts-voices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tts-voice { display: flex; align-items: center; gap: 4px; }
 .tts-voice .chip { flex: 1; margin: 0; }

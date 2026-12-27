@@ -10,13 +10,11 @@ const rateLimit = require('express-rate-limit');
 const { site, industries, services, steps, promises, homeFaqs, findService } = require('./src/data');
 const { validateLead, sendToSheet } = require('./src/leads');
 const { voices, sampleText, maxChars, voiceFaqs } = require('./src/giong-doc');
-const { createVbee } = require('./src/vbee');
 const { icon } = require('./src/icons');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const isProd = process.env.NODE_ENV === 'production';
-const vbee = createVbee({ siteUrl: site.url, secure: isProd });
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -33,7 +31,7 @@ const security = (tts) =>
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
         scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts ? ["'wasm-unsafe-eval'"] : [])],
-        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:', 'https://vbee.s3.ap-southeast-1.amazonaws.com'] } : {}),
+        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,
@@ -84,12 +82,7 @@ app.get('/dich-vu/:slug', (req, res, next) => {
   });
 });
 
-app.use('/api/vbee', vbee.router);
-
-// Khách chỉ thấy giọng miễn phí. Phần Vbee hiện khi mở /giong-doc?vbee hoặc đã nhập mật khẩu trên máy đó.
 app.get('/giong-doc', (req, res) => {
-  const loggedIn = vbee.isLoggedIn(req);
-  res.set('Cache-Control', 'private, no-cache');
   res.render('pages/giong-doc', {
     title: `Giọng đọc AI tiếng Việt miễn phí | ${site.name}`,
     description: 'Chuyển văn bản thành giọng đọc tiếng Việt miễn phí: 10 giọng nam nữ, tự đọc số tiền, số điện thoại, tải file âm thanh để ghép video quảng cáo.',
@@ -97,7 +90,6 @@ app.get('/giong-doc', (req, res) => {
     sampleText,
     maxChars,
     faqs: voiceFaqs,
-    vbee: { show: vbee.enabled && (loggedIn || 'vbee' in req.query), loggedIn },
   });
 });
 
