@@ -7,6 +7,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { maxChars } = require('./giong-doc');
 
+const MAU = 'https://vbee.s3.ap-southeast-1.amazonaws.com/'; // nơi Vbee để file nghe thử, đã cho phép trong CSP ở app.js
 const COOKIE = 'vbee_phien';
 const HAN = 30 * 24 * 60 * 60; // giữ đăng nhập 30 ngày (giây)
 
@@ -74,7 +75,8 @@ function createVbee({ env = process.env, siteUrl, secure }) {
     for (let trang = 0; trang < 10; trang++) {
       const q = new URLSearchParams({ voiceOwnership: 'VBEE', languageCode: 'vi-VN', limit: '100', ...(cursor ? { cursor } : {}) });
       const kq = ruot(await goi(`${voicesUrl}?${q}`));
-      const moi = (kq.voices || []).filter((v) => v && v.code).map((v) => ({ code: String(v.code), name: String(v.name || v.code), gender: v.gender || '' }));
+      const moi = (kq.voices || []).filter((v) => v && v.code).map((v) => ({ code: String(v.code), name: String(v.name || v.code), gender: v.gender || '',
+        he_so: Number(v.credit_factor) || 1, demo: String(v.demo || '').startsWith(MAU) ? v.demo : '' }));
       ds.push(...moi);
       const p = kq.pagination || {};
       const sau = p.nextCursor || p.next_cursor || '';

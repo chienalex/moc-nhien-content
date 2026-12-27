@@ -34,17 +34,20 @@
     nutMau = null;
   }
   mau.addEventListener('ended', dungMau);
+  function nghe(nut, url) {
+    var dangPhat = nut === nutMau;
+    dungMau();
+    if (dangPhat || !url) return;
+    audio.pause();
+    nutMau = nut;
+    nut.classList.add('is-playing');
+    mau.src = url;
+    mau.play().catch(function () { if (nutMau === nut) dungMau(); });
+  }
   form.querySelectorAll('[data-sample]').forEach(function (nut) {
     nut.addEventListener('click', function () {
-      var dangPhat = nut === nutMau;
-      dungMau();
-      if (dangPhat) return;
-      audio.pause();
-      nutMau = nut;
-      nut.classList.add('is-playing');
       nut.parentElement.querySelector('input').checked = true;
-      mau.src = nut.getAttribute('data-sample');
-      mau.play().catch(function () { if (nutMau === nut) dungMau(); });
+      nghe(nut, nut.getAttribute('data-sample'));
     });
   });
   audio.addEventListener('play', dungMau);
@@ -128,6 +131,9 @@
 
   if (vb) {
     var chonGiong = $('vbee-voice'), matKhau = $('vbee-pass'), loiVbee = $('vbee-error'), nutMo = $('vbee-enter');
+    var nutDemo = $('vbee-demo'), demo = {};
+    var doiDemo = function () { dungMau(); nutDemo.disabled = !demo[chonGiong.value]; };
+    nutDemo.addEventListener('click', function () { nghe(nutDemo, demo[chonGiong.value]); });
     var daVao = vb.dataset.loggedIn === 'true', daNapGiong = false;
 
     var napGiong = function () {
@@ -146,12 +152,16 @@
           if (!ds.length) return;
           var nhom = document.createElement('optgroup');
           nhom.label = n[1];
-          ds.forEach(function (v) { nhom.append(new Option(v.name, v.code)); });
+          ds.forEach(function (v) {
+            demo[v.code] = v.demo;
+            nhom.append(new Option(v.name + (v.he_so > 1 ? ' (tốn ' + String(v.he_so).replace('.', ',') + '× điểm)' : ''), v.code));
+          });
           chonGiong.append(nhom);
         });
         var cu = null;
         try { cu = localStorage.getItem('vbee-giong'); } catch (e) { /* trình duyệt chặn lưu */ }
         if (d.voices.some(function (v) { return v.code === cu; })) chonGiong.value = cu;
+        doiDemo();
         if (!d.voices.length) chonGiong.append(new Option('Tài khoản chưa có giọng nào', ''));
       }).catch(function (err) {
         daNapGiong = false;
@@ -171,7 +181,7 @@
     };
     nutMo.addEventListener('click', vao);
     matKhau.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); vao(); } });
-    chonGiong.addEventListener('change', function () { try { localStorage.setItem('vbee-giong', chonGiong.value); } catch (e) { /* bỏ qua */ } });
+    chonGiong.addEventListener('change', function () { doiDemo(); try { localStorage.setItem('vbee-giong', chonGiong.value); } catch (e) { /* bỏ qua */ } });
 
     var doiNguon = function () {
       var co = dungVbee();

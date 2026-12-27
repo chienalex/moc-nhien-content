@@ -33,7 +33,7 @@ const security = (tts) =>
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
         scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts ? ["'wasm-unsafe-eval'"] : [])],
-        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
+        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:', 'https://vbee.s3.ap-southeast-1.amazonaws.com'] } : {}),
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,

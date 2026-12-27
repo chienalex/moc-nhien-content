@@ -52,7 +52,10 @@
           </div>
           <div class="field" data-vbee-voices hidden>
             <label for="vbee-voice">Chọn giọng Vbee</label>
-            <div class="select-wrap"><select id="vbee-voice" data-vbee-voice></select></div>
+            <div class="tts-pick">
+              <div class="select-wrap"><select id="vbee-voice" data-vbee-voice></select></div>
+              <button class="tts-play" type="button" data-vbee-demo aria-label="Nghe thử giọng đang chọn" disabled><%- icon('play', 'icon icon-play') %><%- icon('stop', 'icon icon-stop') %></button>
+            </div>
             <p class="tts-note">Mỗi lần tạo giọng sẽ trừ điểm trong gói Vbee.</p>
           </div>
         </div>
@@ -102,5 +105,5 @@
   </div>
 </section>
 
-<script src="/tts/giong-doc.js?v=2" defer></script>
+<script src="/tts/giong-doc.js?v=3" defer></script>
 <%- include('../partials/foot') %>

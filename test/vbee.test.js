@@ -14,7 +14,7 @@ test('luồng Vbee: đăng nhập, chọn giọng, tạo và tải file', async 
     req.on('data', (c) => (b += c)).on('end', () => {
       nhan.push({ url: req.url, h: req.headers, body: b && JSON.parse(b) });
       const j = (o, m = 200) => { res.writeHead(m, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
-      if (req.url.startsWith('/voices')) return j({ status: 1, result: { voices: [{ code: 'hn_a', name: 'HN - A', gender: 'female' }], pagination: {} } });
+      if (req.url.startsWith('/voices')) return j({ status: 1, result: { voices: [{ code: 'hn_a', name: 'HN - A', gender: 'female', credit_factor: 2, demo: 'https://la.vn/a.mp3' }], pagination: { has_next_page: false, next_cursor: null } } });
       if (req.url === '/v1/tts') return nhan.at(-1).body.text === 'hết điểm' ? j({ error: { code: 'BAD_REQUEST', message: 'insufficient credit' } }, 400) : j({ requestId: 'yeu-cau-123', status: 'IN_PROGRESS' });
       if (req.url.startsWith('/v1/tts/requests/')) return ++hoi < 2 ? j({ requestId: 'yeu-cau-123', status: 'IN_PROGRESS' }) : j({ status: 'COMPLETED', audioLink: `${gia.url}/file.mp3` });
       if (req.url === '/file.mp3') return res.end('ID3am-thanh');
@@ -41,7 +41,7 @@ test('luồng Vbee: đăng nhập, chọn giọng, tạo và tải file', async 
   assert.match(sc, /HttpOnly/); assert.match(sc, /Secure/); assert.match(sc, /SameSite=Strict/);
   cookie = sc.split(';')[0];
 
-  assert.deepStrictEqual((await (await goi('giong')).json()).voices, [{ code: 'hn_a', name: 'HN - A', gender: 'female' }]);
+  assert.deepStrictEqual((await (await goi('giong')).json()).voices, [{ code: 'hn_a', name: 'HN - A', gender: 'female', he_so: 2, demo: '' }]);
   assert.strictEqual((await goi('doc', { text: 'a', voice: 'la', speed: 1 })).status, 422);
   assert.strictEqual((await goi('doc', { text: 'x'.repeat(3001), voice: 'hn_a', speed: 1 })).status, 422);
   const loi = await (await goi('doc', { text: 'hết điểm', voice: 'hn_a', speed: 1 })).text();
