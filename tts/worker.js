@@ -3,9 +3,9 @@
    Cách chạy mô hình bám theo mã mẫu MIT của Supertonic và bản C++ trong sherpa-onnx. */
 /* global ort, ChuanHoa */
 'use strict';
-importScripts('/tts/vendor/ort.wasm.min.js', '/tts/chuan-hoa.js?v=1');
+importScripts('/giong-doc/may/vendor/ort.wasm.min.js', '/tts/chuan-hoa.js?v=1');
 
-ort.env.wasm.wasmPaths = '/tts/vendor/';
+ort.env.wasm.wasmPaths = '/giong-doc/may/vendor/';
 // Đa luồng chỉ chạy được khi trang được cách ly (header COOP/COEP); nếu không thì dùng 1 luồng.
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 
@@ -173,6 +173,6 @@ async function doc({ text, giong, tocDo, soBuoc }, luot) {
   } catch (err) {
     if (luot !== huy) return;
     if (!err.ma) console.error(err);
-    postMessage({ loai: 'loi', ma: err.ma || (err instanceof TypeError ? 'mang' : 'may') });
+    postMessage({ loai: 'loi', ma: err.ma || (err instanceof TypeError ? 'mang' : err instanceof RangeError || /memory|alloc/i.test(err.message) ? 'may' : 'mo') });
   }
 }

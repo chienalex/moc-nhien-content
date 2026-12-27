@@ -104,7 +104,7 @@ Gói này không có mục *Setup Node.js App*, nên website được chạy qua
 
 **Cập nhật sau khi push lên GitHub:** 1Panel → *Tính năng nâng cao* → **Terminal**, chạy:
 ```bash
-cd ~/moc-nhien-content && git pull && PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH npm ci --omit=dev && PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH npm run tai-giong && mkdir -p tmp && touch tmp/restart.txt
+cd ~/moc-nhien-content && git pull && bash cap-nhat.sh
 ```
 
 ### Cách B — VPS / Cloud Server iNET
@@ -140,7 +140,7 @@ Lệnh cập nhật ở mục 4 đã gồm bước này; tệp có sẵn thì b�
 |---|---|
 | `src/giong-doc.js` | Tên giọng, văn bản mẫu, giới hạn ký tự, câu hỏi thường gặp |
 | `public/tts/chuan-hoa.js` | Đổi số tiền, SĐT, ngày giờ, viết tắt thành chữ. **Thêm chữ viết tắt ở `VIET_TAT`** |
-| `public/tts/worker.js` | Chạy mô hình AI |
+| `tts/worker.js` | Chạy mô hình AI |
 | `public/tts/giong-doc.js` | Giao diện |
 | `public/tts/mau/` | File nghe thử của từng giọng |
 

@@ -16,6 +16,7 @@
     trong: 'Chưa có chữ để đọc. Bạn nhập nội dung rồi thử lại nhé.',
     mang: 'Tải bộ giọng chưa xong do mạng yếu. Bạn kiểm tra mạng rồi bấm lại.',
     'chua-cai': 'Bộ giọng đang được cập nhật. Bạn quay lại sau ít phút nhé.',
+    mo: 'Chưa mở được bộ tạo giọng. Bạn tải lại trang rồi thử lại, hoặc dùng Chrome bản mới nhất.',
     may: 'Máy không đủ bộ nhớ để tạo giọng. Bạn đóng bớt ứng dụng khác hoặc dùng máy tính.',
   };
 
@@ -62,7 +63,7 @@
   }
 
   function taoWorker() {
-    worker = new Worker('/tts/worker.js?v=1');
+    worker = new Worker('/giong-doc/may/worker.js?v=2');
     worker.onmessage = function (e) {
       var d = e.data;
       if (!dangChay) return;
@@ -89,8 +90,8 @@
         result.scrollIntoView({ block: 'nearest' });
       } else if (d.loai === 'loi') {
         chay(false);
-        trangThai(LOI[d.ma] || LOI.may, true);
-        if (d.ma === 'may') boWorker();
+        trangThai(LOI[d.ma] || LOI.mo, true);
+        if (d.ma === 'may' || d.ma === 'mo') boWorker();
       }
     };
     worker.onerror = function (e) {
@@ -98,7 +99,7 @@
       boWorker();
       if (!dangChay) return;
       chay(false);
-      trangThai(LOI.may, true);
+      trangThai(LOI.mo, true);
     };
   }
   function boWorker() { if (worker) worker.terminate(); worker = null; }

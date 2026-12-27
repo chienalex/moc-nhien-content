@@ -47,6 +47,9 @@ app.use(compression());
 app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0 }));
+// Phần chạy AI của trang giọng đọc phải nằm ngoài thư mục public: hosting (LiteSpeed) trả thẳng tệp trong public,
+// không kèm header COEP và sai kiểu tệp .mjs, nên trình duyệt sẽ chặn worker.
+app.use('/giong-doc/may', express.static(path.join(__dirname, 'tts'), { maxAge: isProd ? '7d' : 0 }));
 
 app.locals.site = site;
 app.locals.services = services;
