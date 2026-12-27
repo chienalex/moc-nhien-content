@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js"
+    "dev": "node --watch app.js",
+    "tai-giong": "node scripts/tai-giong-doc.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -17,6 +19,8 @@
     "ejs": "^3.1.10",
     "express": "^4.21.1",
     "express-rate-limit": "^7.4.1",
-    "helmet": "^8.0.0"
+    "helmet": "^8.0.0",
+    "tar-stream": "^3.3.0",
+    "unbzip2-stream": "^1.4.3"
   }
 }

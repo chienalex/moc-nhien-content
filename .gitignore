@@ -4,3 +4,5 @@ node_modules/
 *.log
 tmp/
 *.local.gs
+# Mô hình giọng đọc AI: tải bằng "npm run tai-giong"
+public/tts/model/

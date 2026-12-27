@@ -104,7 +104,7 @@ Gói này không có mục *Setup Node.js App*, nên website được chạy qua
 
 **Cập nhật sau khi push lên GitHub:** 1Panel → *Tính năng nâng cao* → **Terminal**, chạy:
 ```bash
-cd ~/moc-nhien-content && git pull && PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH npm ci --omit=dev && mkdir -p tmp && touch tmp/restart.txt
+cd ~/moc-nhien-content && git pull && PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH npm ci --omit=dev && PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH npm run tai-giong && mkdir -p tmp && touch tmp/restart.txt
 ```
 
 ### Cách B — VPS / Cloud Server iNET
@@ -123,6 +123,30 @@ Toàn bộ chữ trên website nằm trong `src/data.js` (tên dịch vụ, gói
 Khi thêm/bớt mục trong form của một dịch vụ, Sheet tự nhận — không cần sửa Apps Script.
 
 **Nguyên tắc:** không đưa giá lên website; giá được báo riêng sau khi tư vấn.
+
+---
+
+## Giọng đọc AI (`/giong-doc`)
+
+Trang chuyển văn bản thành giọng đọc tiếng Việt: 10 giọng (5 nữ, 5 nam), chỉnh tốc độ, nghe thử, tải file WAV.
+AI chạy **ngay trên máy người dùng**, không tốn phí theo ký tự, văn bản không gửi lên máy chủ.
+
+**Cài trên hosting (1 lần):** `npm run tai-giong` tải bộ giọng khoảng 145 MB vào `public/tts/model/` (không nằm trong Git).
+Lệnh cập nhật ở mục 4 đã gồm bước này; tệp có sẵn thì bỏ qua. Chưa chạy thì trang báo "Bộ giọng đang được cập nhật".
+
+**Băng thông:** mỗi người dùng mới tải khoảng 150 MB ở lần đầu, các lần sau trình duyệt dùng bản đã lưu.
+
+| File | Việc |
+|---|---|
+| `src/giong-doc.js` | Tên giọng, văn bản mẫu, giới hạn ký tự, câu hỏi thường gặp |
+| `public/tts/chuan-hoa.js` | Đổi số tiền, SĐT, ngày giờ, viết tắt thành chữ. **Thêm chữ viết tắt ở `VIET_TAT`** |
+| `public/tts/worker.js` | Chạy mô hình AI |
+| `public/tts/giong-doc.js` | Giao diện |
+| `public/tts/mau/` | File nghe thử của từng giọng |
+
+Sửa `worker.js`, `chuan-hoa.js` hoặc `giong-doc.js` thì tăng số `?v=` ở nơi gọi file đó. Kiểm tra phần đọc số: `npm test`.
+
+**Giấy phép:** mô hình Supertonic 3 (Supertone, OpenRAIL-M, có danh sách mục đích sử dụng bị cấm), ONNX Runtime Web (Microsoft, MIT).
 
 ---
 

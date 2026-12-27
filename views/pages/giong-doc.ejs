@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+
+<section class="page-hero tts-hero" aria-labelledby="page-title">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Đường dẫn">
+      <a href="/">Trang chủ</a><span aria-hidden="true">/</span><span aria-current="page">Giọng đọc AI</span>
+    </nav>
+    <p class="eyebrow">Công cụ miễn phí</p>
+    <h1 class="display display-sm" id="page-title">Giọng đọc AI tiếng Việt</h1>
+    <p class="lead">Dán nội dung, chọn giọng, tải file âm thanh về ghép video. Tự đọc đúng số tiền, số điện thoại, phần trăm và ngày giờ.</p>
+
+    <form class="tts" data-tts data-max="<%= maxChars %>">
+      <div class="form-card tts-main">
+        <div class="field">
+          <div class="tts-label-row">
+            <label for="tts-text">Nội dung cần đọc</label>
+            <span class="tts-count" data-count></span>
+          </div>
+          <textarea id="tts-text" rows="10" maxlength="<%= maxChars %>" data-text placeholder="Dán bài viết hoặc kịch bản video vào đây…"><%= sampleText %></textarea>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" data-go disabled><%- icon('voice') %> <span data-go-label>Tạo giọng đọc</span></button>
+        <p class="tts-hint" data-hint>Lần đầu cần tải bộ giọng khoảng 150 MB, nên dùng Wi-Fi.</p>
+        <noscript><p class="tts-status is-error">Trang này cần bật JavaScript để tạo giọng đọc.</p></noscript>
+
+        <div class="tts-progress" data-progress hidden>
+          <div class="tts-bar"><span data-bar></span></div>
+        </div>
+        <p class="tts-status" data-status role="status" aria-live="polite"></p>
+
+        <div class="tts-result" data-result hidden tabindex="-1">
+          <p class="tts-result-title" data-result-title></p>
+          <audio controls data-audio></audio>
+          <a class="btn btn-ghost btn-block" data-download><%- icon('download') %> Tải file âm thanh (WAV)</a>
+        </div>
+      </div>
+
+      <div class="form-card tts-side">
+        <fieldset class="field">
+          <legend>Chọn giọng</legend>
+          <div class="tts-voices">
+            <% voices.forEach(function (v, i) { %>
+              <div class="tts-voice">
+                <label class="chip"><input type="radio" name="voice" value="<%= v.id %>" <%= i === 0 ? 'checked' : '' %>><span class="chip-box"><%= v.name %></span></label>
+                <button class="tts-play" type="button" data-sample="/tts/mau/<%= v.id %>.mp3" aria-label="Nghe thử giọng <%= v.name %>"><%- icon('play', 'icon icon-play') %><%- icon('stop', 'icon icon-stop') %></button>
+              </div>
+            <% }) %>
+          </div>
+        </fieldset>
+        <div class="field">
+          <div class="tts-label-row"><label for="tts-speed">Tốc độ đọc</label><output for="tts-speed" data-speed-out>1,0×</output></div>
+          <input id="tts-speed" class="tts-range" type="range" min="0.8" max="1.4" step="0.05" value="1" data-speed>
+        </div>
+        <fieldset class="field tts-last">
+          <legend>Chất lượng</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="quality" value="8" checked><span class="chip-box">Chuẩn</span></label>
+            <label class="chip"><input type="radio" name="quality" value="14"><span class="chip-box">Cao, chờ lâu hơn</span></label>
+          </div>
+        </fieldset>
+      </div>
+    </form>
+    <p class="tts-credit">Giọng do AI tạo ra từ mô hình <a class="text-link" href="https://github.com/supertone-inc/supertonic" target="_blank" rel="noopener">Supertonic 3</a> của Supertone, giấy phép OpenRAIL-M. Không dùng để mạo danh người khác hoặc lừa đảo.</p>
+  </div>
+</section>
+
+<%- include('../partials/faq') %>
+
+<section class="section final-cta" aria-labelledby="cta-title">
+  <div class="container">
+    <div class="cta-panel">
+      <div>
+        <p class="eyebrow">Có giọng, còn thiếu kịch bản?</p>
+        <h2 class="h2" id="cta-title">Để Mộc Nhiên viết lời cho video của bạn.</h2>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="/dich-vu/viet-bai-quang-cao#dang-ky">Đăng ký viết bài <%- icon('arrow') %></a>
+        <a class="btn btn-ghost btn-lg" href="<%= site.zalo %>" target="_blank" rel="noopener"><%- icon('chat') %> Nhắn Zalo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="/tts/giong-doc.js?v=1" defer></script>
+<%- include('../partials/foot') %>

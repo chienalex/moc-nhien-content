@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 
 const { site, industries, services, steps, promises, homeFaqs, findService } = require('./src/data');
 const { validateLead, sendToSheet } = require('./src/leads');
+const { voices, sampleText, maxChars, voiceFaqs } = require('./src/giong-doc');
 const { icon } = require('./src/icons');
 
 const app = express();
@@ -20,7 +21,8 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
-app.use(
+// Trang giọng đọc chạy AI bằng WebAssembly trong Web Worker nên cần nới CSP; các trang khác giữ nguyên.
+const security = (tts) =>
   helmet({
     contentSecurityPolicy: {
       directives: {
@@ -28,14 +30,19 @@ app.use(
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
-        scriptSrc: ["'self'", 'https://connect.facebook.net'],
+        scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts ? ["'wasm-unsafe-eval'"] : [])],
+        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,
       },
     },
-  })
-);
+    // Cùng với COOP mặc định của helmet, header này cho phép chạy đa luồng (tạo giọng nhanh hơn).
+    crossOriginEmbedderPolicy: tts ? { policy: 'credentialless' } : false,
+  });
+const pageSecurity = security(false);
+const ttsSecurity = security(true);
+app.use((req, res, next) => (/^\/(giong-doc|tts)(\/|$)/.test(req.path) ? ttsSecurity : pageSecurity)(req, res, next));
 app.use(compression());
 app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
@@ -72,6 +79,17 @@ app.get('/dich-vu/:slug', (req, res, next) => {
     service,
     steps,
     faqs: service.faqs,
+  });
+});
+
+app.get('/giong-doc', (req, res) => {
+  res.render('pages/giong-doc', {
+    title: `Giọng đọc AI tiếng Việt miễn phí | ${site.name}`,
+    description: 'Chuyển văn bản thành giọng đọc tiếng Việt miễn phí: 10 giọng nam nữ, tự đọc số tiền, số điện thoại, tải file âm thanh để ghép video quảng cáo.',
+    voices,
+    sampleText,
+    maxChars,
+    faqs: voiceFaqs,
   });
 });
 
@@ -125,7 +143,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   const base = site.url.replace(/\/$/, '');
-  const urls = ['/', ...services.map((s) => `/dich-vu/${s.slug}`)];
+  const urls = ['/', '/giong-doc', ...services.map((s) => `/dich-vu/${s.slug}`)];
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)
