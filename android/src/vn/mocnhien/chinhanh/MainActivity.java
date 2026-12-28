@@ -2,6 +2,7 @@ package vn.mocnhien.chinhanh;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,18 +16,42 @@ import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import java.io.OutputStream;
 
-/** Vỏ Android cho app Phương Chiến chỉnh sửa ảnh: hiển thị bản web trong máy (assets/www), không dùng Internet. */
+/** Vỏ Android cho app Mộc Nhiên Ads: hiển thị bản web trong máy (assets/www), không dùng Internet. */
 public class MainActivity extends Activity {
+    /** Địa chỉ nội bộ: mọi yêu cầu tới đây được trả lời bằng file trong assets, không đi ra Internet. */
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final String START = "https://" + HOST + "/www/index.html";
     private static final int REQ_PICK = 1;
     private static final int REQ_PERM = 2;
+
+    private static final Map<String, String> MIME = new HashMap<String, String>();
+    static {
+        MIME.put("html", "text/html");
+        MIME.put("js", "text/javascript");
+        MIME.put("mjs", "text/javascript");
+        MIME.put("css", "text/css");
+        MIME.put("json", "application/json");
+        MIME.put("webmanifest", "application/manifest+json");
+        MIME.put("wasm", "application/wasm");
+        MIME.put("woff2", "font/woff2");
+        MIME.put("png", "image/png");
+        MIME.put("svg", "image/svg+xml");
+        MIME.put("task", "application/octet-stream");
+        MIME.put("txt", "text/plain");
+    }
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -44,11 +69,36 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
         s.setSupportZoom(false);
+        // Luôn đọc file mới nhất trong APK, không dùng bộ nhớ đệm của bản cũ
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.clearCache(true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (!HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.length() < 2) path = "/www/index.html";
+                try {
+                    InputStream in = getAssets().open(path.substring(1));
+                    String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
+                    String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
+                    boolean text = mime.startsWith("text/") || mime.endsWith("javascript") || mime.endsWith("json");
+                    WebResourceResponse r = new WebResourceResponse(mime, text ? "utf-8" : null, in);
+                    Map<String, String> h = new HashMap<String, String>();
+                    h.put("Access-Control-Allow-Origin", "*");
+                    h.put("Cache-Control", "no-cache");
+                    r.setResponseHeaders(h);
+                    return r;
+                } catch (Exception e) {
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
+                }
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if (url.startsWith("file:")) return false;
+                if (url.startsWith("https://" + HOST + "/")) return false;
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Exception ignored) {
@@ -65,6 +115,9 @@ public class MainActivity extends Activity {
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
                 pick.setType("image/*");
+                if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); // Ghép ảnh: chọn nhiều ảnh
+                }
                 try {
                     startActivityForResult(Intent.createChooser(pick, "Chọn ảnh"), REQ_PICK);
                 } catch (Exception e) {
@@ -78,13 +131,23 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         setContentView(web);
-        web.loadUrl("file:///android_asset/www/index.html");
+        web.loadUrl(START);
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQ_PICK && fileCallback != null) {
-            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    result = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < result.length; i++) result[i] = clip.getItemAt(i).getUri();
+                } else if (data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+            }
+            fileCallback.onReceiveValue(result);
             fileCallback = null;
             return;
         }
@@ -118,7 +181,7 @@ public class MainActivity extends Activity {
             ContentValues v = new ContentValues();
             v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
             v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
-            v.put("relative_path", Environment.DIRECTORY_PICTURES + "/PhuongChien");
+            v.put("relative_path", Environment.DIRECTORY_PICTURES + "/MocNhienAds");
             v.put("is_pending", 1);
             Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             if (uri == null) return "không tạo được tệp ảnh";
@@ -143,7 +206,7 @@ public class MainActivity extends Activity {
             });
             return "hãy bấm Cho phép, rồi bấm Lưu ảnh lần nữa";
         }
-        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "PhuongChien");
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "MocNhienAds");
         if (!dir.exists() && !dir.mkdirs()) return "không tạo được thư mục ảnh";
         File f = new File(dir, name);
         FileOutputStream fos = new FileOutputStream(f);

@@ -10,6 +10,7 @@ const rateLimit = require('express-rate-limit');
 const { site, industries, services, steps, promises, homeFaqs, findService } = require('./src/data');
 const { validateLead, sendToSheet } = require('./src/leads');
 const { voices, sampleText, maxChars, voiceFaqs } = require('./src/giong-doc');
+const photoApp = require('./src/chinh-anh');
 const { icon } = require('./src/icons');
 
 const app = express();
@@ -21,17 +22,19 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
+// App chỉnh ảnh (/chinh-anh) nhận diện cơ thể bằng WebAssembly nên cũng cần 'wasm-unsafe-eval'.
 // Trang giọng đọc chạy AI bằng WebAssembly trong Web Worker nên cần nới CSP; các trang khác giữ nguyên.
-const security = (tts) =>
+// App chỉnh video (/chinh-video) phát video từ bộ nhớ máy (blob:) và nén tiếng bằng WebAssembly.
+const security = (tts, wasm = false, video = false) =>
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
-        scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts ? ["'wasm-unsafe-eval'"] : [])],
-        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
+        imgSrc: ["'self'", 'data:', 'https://www.facebook.com', ...(video ? ['blob:'] : [])],
+        scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts || wasm ? ["'wasm-unsafe-eval'"] : [])],
+        ...(tts || video ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,
@@ -42,7 +45,10 @@ const security = (tts) =>
   });
 const pageSecurity = security(false);
 const ttsSecurity = security(true);
-app.use((req, res, next) => (/^\/(giong-doc|tts)(\/|$)/.test(req.path) ? ttsSecurity : pageSecurity)(req, res, next));
+const photoSecurity = security(false, true);
+const videoSecurity = security(false, true, true);
+app.use((req, res, next) =>
+  (/^\/(giong-doc|tts)(\/|$)/.test(req.path) ? ttsSecurity : /^\/chinh-anh(\/|$)/.test(req.path) ? photoSecurity : /^\/chinh-video(\/|$)/.test(req.path) ? videoSecurity : pageSecurity)(req, res, next));
 app.use(compression());
 app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
@@ -103,6 +109,31 @@ app.get('/giong-doc', (req, res) => {
   });
 });
 
+app.get(photoApp.slug, (req, res) => {
+  res.render('pages/chinh-anh', {
+    title: `App chỉnh sửa ảnh trên điện thoại miễn phí, chạy offline | ${site.name}`,
+    description: 'App chỉnh ảnh Mộc Nhiên Ads cho Android và trình duyệt: làm trắng da, xóa mụn, chỉnh dáng tự động, chèn chữ và logo, ghép ảnh. Miễn phí, chạy offline, ảnh không rời khỏi máy.',
+    canonical: site.url.replace(/\/$/, '') + photoApp.slug,
+    apk: photoApp.latestApk(),
+    apkUrl: photoApp.apkUrl,
+    webApp: photoApp.webApp,
+    shots: photoApp.shots,
+    featureGroups: photoApp.featureGroups,
+    promises: photoApp.promises,
+    installSteps: photoApp.installSteps,
+    faqs: photoApp.faqs,
+  });
+});
+
+// Tải APK từ chính tên miền (luôn là bản mới nhất trong thư mục dist).
+app.get(photoApp.apkUrl, (req, res, next) => {
+  const apk = photoApp.latestApk();
+  if (!apk) return next();
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/vnd.android.package-archive');
+  res.download(apk.file, apk.name);
+});
+
 app.get('/cam-on', (req, res) => {
   res.render('pages/thanks', { title: `Cảm ơn bạn | ${site.name}`, description: site.description, noindex: true });
 });
@@ -153,7 +184,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   const base = site.url.replace(/\/$/, '');
-  const urls = ['/', '/giong-doc', ...services.map((s) => `/dich-vu/${s.slug}`)];
+  const urls = ['/', '/giong-doc', photoApp.slug, '/chinh-video/', ...services.map((s) => `/dich-vu/${s.slug}`)];
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)

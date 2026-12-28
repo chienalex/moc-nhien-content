@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Mộc Nhiên Video</title>
+  <meta name="description" content="App chỉnh sửa video miễn phí trên điện thoại: cắt ghép, thêm nhạc, chèn chữ tiếng Việt, logo, bộ lọc màu, chuyển cảnh, xuất MP4. Video không rời khỏi máy.">
+  <meta name="theme-color" content="#121813">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mộc Nhiên Video">
+  <link rel="canonical" href="https://mocnhienads.com/chinh-video/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="../chinh-anh/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="btnHome" class="top-new" type="button"><span class="ic"></span>Bản nháp</button>
+    <a class="top-new to-site" href="/" aria-label="Trang chủ Mộc Nhiên"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span>Trang chủ</span></a>
+    <button id="btnExport" class="btn-primary" type="button">Xuất video</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" aria-label="Khung xem trước video"></canvas>
+    <div id="empty">
+      <a class="to-site home-link" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg>Trang chủ Mộc Nhiên</a>
+      <img src="icon.svg" width="80" height="80" alt="">
+      <h1>Mộc Nhiên Video</h1>
+      <p>Cắt ghép, thêm nhạc, chèn chữ tiếng Việt và logo, rồi xuất MP4 để đăng bài. Video không rời khỏi máy của bạn.</p>
+      <button id="btnPick" class="btn-primary big" type="button">Chọn video hoặc ảnh</button>
+      <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
+      <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari, chọn <strong>Thêm vào MH chính</strong> để dùng như app.</p>
+      <section id="drafts" aria-label="Bản nháp" hidden>
+        <div class="drafts-head"><h2 id="dCount"></h2><button id="dPick" class="btn-ghost" type="button">Chọn</button></div>
+        <div id="dGrid"></div>
+        <p id="dSize" class="tip"></p>
+        <button id="dDel" class="btn-primary" type="button" hidden></button>
+      </section>
+    </div>
+    <div id="fs" hidden>
+      <button id="fsBack" class="icon-btn" type="button" aria-label="Quay lại chỉnh sửa"></button>
+      <div class="fs-bar">
+        <button id="fsPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
+        <input id="fsBar" type="range" min="0" max="1" step="0.01" value="0" aria-label="Vị trí đang xem">
+        <button id="fsExit" class="icon-btn" type="button" aria-label="Thu nhỏ"></button>
+        <span id="fsTime"></span>
+        <button id="fsFill" type="button">Lấp đầy</button>
+      </div>
+    </div>
+    <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang mở…</span></div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+
+  <div class="transport">
+    <span>
+      <button id="btnUndo" class="icon-btn" type="button" aria-label="Hoàn tác" disabled></button>
+      <button id="btnRedo" class="icon-btn" type="button" aria-label="Làm lại" disabled></button>
+    </span>
+    <button id="btnPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
+    <span class="end"><button id="btnEase" class="icon-btn" type="button" aria-label="Nhịp chuyển động" disabled></button><button id="btnKey" class="icon-btn" type="button" aria-label="Đặt mốc chuyển động"></button><button id="btnFull" class="icon-btn" type="button" aria-label="Xem toàn màn hình"></button></span>
+  </div>
+
+  <div id="dock">
+    <div id="dockMain">
+      <nav id="tools" class="scroller" aria-label="Công cụ"></nav>
+      <section class="tl-wrap" aria-label="Dòng thời gian">
+        <div id="tl"><div id="tlIn"></div></div>
+        <div class="playhead" aria-hidden="true"></div>
+        <button id="btnAdd" type="button" aria-label="Thêm video hoặc ảnh"></button>
+        <div id="order" hidden>
+          <button id="orderBack" class="icon-btn" type="button" aria-label="Xong đổi chỗ"></button>
+          <div id="orderRow"><div id="orderIn"></div></div>
+          <p>Kéo để đổi chỗ, chạm để chọn</p>
+        </div>
+      </section>
+      <div class="times">
+        <span>
+          <button id="btnZoomOut" type="button" aria-label="Thu nhỏ dòng thời gian"></button>
+          <button id="btnZoomIn" type="button" aria-label="Phóng to dòng thời gian"></button>
+        </span>
+        <span id="time">0:00,0</span>
+        <span id="total" class="end">0:00,0</span>
+      </div>
+    </div>
+    <section id="panel" aria-label="Công cụ đang dùng" hidden>
+      <div class="panel-head"><span id="panelHead"></span><span id="panelTitle"></span><button id="btnDone" class="icon-btn ok" type="button" aria-label="Xong"></button></div>
+      <div id="panelBody"></div>
+    </section>
+    <section id="typer" aria-label="Gõ chữ" hidden>
+      <div class="ty-in">
+        <textarea id="textInput" rows="1" maxlength="300" placeholder="Gõ chữ…" aria-label="Chữ hiện trên video"></textarea>
+        <button id="tyClear" class="icon-btn" type="button" aria-label="Xóa hết chữ đang gõ"></button>
+      </div>
+      <div class="ty-bar">
+        <button id="tyCancel" class="icon-btn" type="button" aria-label="Hủy"></button>
+        <span id="tyTabs"></span>
+        <button id="tyOk" class="icon-btn" type="button" aria-label="Xong"></button>
+      </div>
+      <div id="tyBody"></div>
+    </section>
+  </div>
+
+  <input id="fileMedia" type="file" accept="video/*,image/*" multiple hidden>
+  <input id="fileAudio" type="file" accept="audio/*,video/*" hidden>
+  <input id="fileLogo" type="file" accept="image/*" hidden>
+
+  <dialog id="dlgGallery" aria-label="Chọn video và ảnh">
+    <header class="g-top">
+      <button id="gBack" class="icon-btn" type="button" aria-label="Quay lại"></button>
+      <select id="gAlbum" aria-label="Album"></select>
+      <button id="gBrowse" class="btn-ghost" type="button">Tệp khác</button>
+    </header>
+    <div id="gTabs" class="scroller" role="group" aria-label="Lọc theo loại"></div>
+    <div id="gBody"><div id="gGrid"></div><div id="gNote"></div></div>
+    <footer class="g-foot">
+      <div class="g-info"><p id="gSum" aria-live="polite"></p><button id="gOk" class="btn-primary" type="button" disabled>Thêm</button></div>
+      <div id="gPicked" class="scroller"></div>
+    </footer>
+  </dialog>
+
+  <dialog id="dlgDraft">
+    <form method="dialog">
+      <h2>Bản nháp</h2>
+      <label for="draftName">Tên</label>
+      <input id="draftName" type="text" maxlength="60" autocomplete="off">
+      <div class="dlg-row"><button class="btn-primary" value="ok">Lưu tên</button></div>
+      <div class="dlg-row"><button class="btn-ghost" value="copy">Nhân bản</button><button class="btn-ghost danger" value="del">Xóa</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgDel">
+    <form method="dialog">
+      <h2 id="delText"></h2>
+      <p>Xóa rồi không lấy lại được. Video gốc và video đã xuất trong máy vẫn còn nguyên.</p>
+      <div class="dlg-row"><button class="btn-ghost" value="cancel">Giữ lại</button><button class="btn-primary" value="ok">Xóa</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgExport">
+    <div id="exSetup">
+      <h2>Xuất video</h2>
+      <fieldset><legend>Độ nét</legend><div class="seg wrap">
+        <label><input type="radio" name="short" value="2160"><span>4K<small>Siêu nét</small></span></label>
+        <label><input type="radio" name="short" value="1440"><span>2K<small>Rất nét</small></span></label>
+        <label><input type="radio" name="short" value="1080" checked><span>1080p<small>Nên dùng</small></span></label>
+        <label><input type="radio" name="short" value="720"><span>720p<small>Nhẹ, nhanh</small></span></label>
+        <label><input type="radio" name="short" value="480"><span>480p<small>Gửi Zalo</small></span></label>
+      </div></fieldset>
+      <fieldset><legend>Số khung hình mỗi giây</legend><div class="seg">
+        <label><input type="radio" name="fps" value="24"><span>24</span></label>
+        <label><input type="radio" name="fps" value="30" checked><span>30</span></label>
+        <label><input type="radio" name="fps" value="60"><span>60</span></label>
+      </div></fieldset>
+      <p id="exInfo" class="tip"></p>
+      <p id="exNote" class="tip" hidden></p>
+      <div class="dlg-row"><button id="exClose" class="btn-ghost" type="button">Đóng</button><button id="exStart" class="btn-primary" type="button">Bắt đầu xuất</button></div>
+    </div>
+    <div id="exRun" hidden>
+      <h2>Đang xuất <span id="exPct">0%</span></h2>
+      <progress id="exBar" max="1" value="0" aria-label="Tiến độ xuất video"></progress>
+      <p id="exMsg" class="tip"></p>
+      <p class="tip">Giữ app mở và màn hình sáng cho đến khi xong.</p>
+      <div class="dlg-row"><button id="exCancel" class="btn-ghost" type="button">Hủy</button></div>
+    </div>
+    <div id="exDone" hidden>
+      <h2>Video đã xong</h2>
+      <video id="exVideo" controls playsinline></video>
+      <p id="exResult" class="tip"></p>
+      <p class="tip">Bản nháp vẫn được giữ. Nếu phát hiện lỗi sau khi đăng, mở lại từ trang đầu để sửa rồi xuất lại.</p>
+      <div class="dlg-row wrap">
+        <button id="exShare" class="btn-primary" type="button" hidden>Lưu vào Ảnh / Chia sẻ</button>
+        <a id="exSave" class="btn-primary" download>Tải về máy</a>
+        <button id="exBack" class="btn-ghost" type="button">Chỉnh tiếp</button>
+      </div>
+    </div>
+    <div id="exFail" hidden>
+      <h2>Chưa xuất được</h2>
+      <p id="exErr"></p>
+      <div class="dlg-row"><button id="exRetry" class="btn-primary" type="button">Chọn lại</button></div>
+    </div>
+  </dialog>
+
+  <script src="vendor/mediabunny.js"></script>
+  <script src="transitions.js"></script>
+  <script src="render.js"></script>
+  <script src="export.js"></script>
+  <script src="gallery.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

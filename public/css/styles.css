@@ -136,7 +136,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 .site-header.is-scrolled { border-bottom-color: var(--line); box-shadow: var(--shadow-sm); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 76px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
+.brand { flex-shrink: 0; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
 .brand-mark { width: 40px; height: 40px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1; }
 .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
@@ -562,20 +562,61 @@ ul, ol { padding: 0; list-style: none; }
 @keyframes ripple { from { transform: scale(1); opacity: 0.7; } to { transform: scale(1.6); opacity: 0; } }
 .float-call .icon { width: 24px; height: 24px; }
 
+/* ---------- Trang app chỉnh sửa ảnh ---------- */
+.app-hero { overflow: clip; }
+.app-hero-grid { position: relative; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+.app-meta { margin-top: 18px; font-size: 14.5px; color: var(--ink-soft); max-width: 560px; }
+.app-shots { position: relative; height: 600px; }
+.app-shot { position: absolute; top: 0; width: 230px; margin: 0; transition: transform 0.4s var(--ease); }
+.app-shot img {
+  display: block; width: 100%; height: auto; border-radius: 30px; border: 7px solid #1e2a22;
+  box-shadow: var(--shadow-lg); background: #121813;
+}
+.app-shot figcaption { width: max-content; max-width: 100%; margin: 14px auto 0; padding: 6px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--ink); position: relative; z-index: 4; }
+.app-shot-1 { left: 0; top: 72px; transform: rotate(-6deg); z-index: 1; }
+.app-shot-2 { left: 50%; margin-left: -115px; z-index: 3; }
+.app-shot-3 { right: 0; top: 72px; transform: rotate(6deg); z-index: 2; }
+.app-feature { cursor: default; }
+.app-install-cta { justify-content: center; margin-top: 48px; }
+@media (max-width: 1080px) {
+  .app-shot { width: 190px; }
+  .app-shot-2 { margin-left: -95px; }
+  .app-shots { height: 470px; }
+}
+@media (max-width: 900px) {
+  .app-hero-grid { grid-template-columns: 1fr; }
+  .app-shots { max-width: 560px; width: 100%; margin: 0 auto; }
+}
+@media (max-width: 560px) {
+  .app-shots { height: auto; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 4px 4px; margin: 0 calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
+  .app-shots::-webkit-scrollbar { display: none; }
+  .app-shot, .app-shot-1, .app-shot-2, .app-shot-3 { position: static; transform: none; margin: 0; flex: 0 0 62%; scroll-snap-align: center; }
+}
+
 /* ---------- Reveal on scroll ---------- */
 .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); transition-delay: var(--d, 0ms); }
 .js .reveal.is-in { opacity: 1; transform: none; }
 .js .ad-card.reveal.is-in { transform: rotate(-2deg); }
 
 /* ---------- Responsive ---------- */
-.nav-link { white-space: nowrap; }
-@media (max-width: 1240px) {
+.nav-link, .nav-cta { white-space: nowrap; }
+@media (max-width: 1560px) {
   .nav { gap: 14px; }
   .nav-link { padding: 0 8px; font-size: 14.5px; }
   .nav-link::after { left: 8px; right: 8px; }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1400px) {
+  .nav { gap: 10px; }
+  .nav-list { gap: 2px; }
+  .nav-link { padding: 0 5px; font-size: 14px; }
+  .nav-link::after { left: 5px; right: 5px; }
+}
+@media (max-width: 1279px) {
   .nav-list { display: none; }
+  .nav { margin-left: auto; }
+  .nav-toggle { display: inline-flex; }
+}
+@media (max-width: 1080px) {
   .promise-grid { grid-template-columns: repeat(2, 1fr); }
   .promise:nth-child(3) { border-left: 0; }
   .promise:nth-child(n + 3) { border-top: 1px solid var(--line); }
@@ -614,7 +655,7 @@ ul, ol { padding: 0; list-style: none; }
   .register { padding-bottom: 120px; }
 }
 
-@media (min-width: 721px) {
+@media (min-width: 1280px) {
   .mobile-nav { display: none !important; }
 }
 

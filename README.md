@@ -171,6 +171,7 @@ App chỉnh ảnh chạy trên điện thoại, **hoạt động không cần m�
 | Chỉnh màu | Độ sáng · Tương phản · Độ bão hòa · Độ nét |
 | Bộ lọc | 14 bộ lọc có sẵn (Trong trẻo, Kem sữa, Hồng đào, Film Mộc, Hoài cổ, Đen trắng…) + chỉnh cường độ |
 | Chỉnh dáng (thêm) | Thon mặt · To mắt |
+| **Tự động (AI nhận diện cơ thể, chạy offline)** | Dáng tự động: Eo thon, Chân dài, Chân thon, Tay thon, Vai gọn, Vòng 1, Vòng 3, Đầu nhỏ · Mặt tự động: Mặt thon, Cằm, Mắt to, Mũi gọn, Gò má |
 | Trang trí | Chèn chữ (6 font tiếng Việt, màu, viền, nền, bóng) · Logo/watermark (lưu logo để dùng lại, xóa nền trắng) · Sticker & nhãn bán hàng (SALE, FREESHIP…) · Khung (viền, Polaroid, khung nền mờ 1:1/4:5/9:16) · Xóa phông · Ghép 2–9 ảnh |
 
 Khác: hoàn tác/làm lại, giữ nút so sánh để xem ảnh gốc, dùng 2 ngón để phóng to khi xóa mụn/bóp dáng,
@@ -184,11 +185,50 @@ Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tả
 
 ### Bản APK Android (`android/`)
 Vỏ Android tối giản (WebView) chứa sẵn app chỉnh ảnh trong máy — **không xin quyền Internet**, chạy offline 100%.
-Ảnh lưu vào thư viện ảnh, album **PhuongChien**.
+Ảnh lưu vào thư viện ảnh, album **MocNhienAds**.
 
 ```bash
 sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 default-jdk
-bash android/build.sh        # → android/build/PhuongChien-ChinhSuaAnh.apk
+bash android/build.sh        # → android/build/MocNhienAds.apk
 ```
 Khi sửa app web, chạy lại lệnh trên và tăng `android:versionCode` trong `android/AndroidManifest.xml`.
 Giữ lại file `android/mocnhien-release.keystore` (không đưa lên GitHub) — phải ký bằng đúng file này thì bản mới mới cài đè được lên bản cũ.
+
+**Nhận diện cơ thể:** dùng MediaPipe Tasks Vision 0.10.21 (Apache 2.0) với mô hình `pose_landmarker_full` và `face_landmarker`
+(`public/chinh-anh/vendor/`, `public/chinh-anh/models/`, ~23 MB). Website cần CSP `script-src 'wasm-unsafe-eval'` (đã thêm trong `app.js`).
+Bản web tải mô hình ở lần đầu dùng tính năng tự động, sau đó dùng được offline.
+
+---
+
+## App chỉnh video (`/chinh-video/`) — Mộc Nhiên Video
+
+App dựng video chạy ngay trên trình duyệt điện thoại và máy tính. Video **không gửi lên máy chủ**, cài được như app (PWA) và dùng được khi mất mạng.
+Địa chỉ sau khi deploy: `https://mocnhienads.com/chinh-video/`
+
+| Nhóm | Công cụ |
+|---|---|
+| Đoạn video, ảnh | Ghép nhiều video/ảnh · Kéo hai mép để cắt · Tách · Đổi thứ tự · Nhân đôi · Tốc độ 0,25x–4x (giữ nguyên cao độ giọng) · Âm lượng 0–200% · Xoay, lật, phóng to |
+| Hình ảnh | 12 bộ lọc · Chỉnh sáng, tương phản, đậm màu, ấm lạnh… · Mốc chuyển động (keyframe) cho video, chữ, logo · 84 kiểu chuyển cảnh chia 12 nhóm (`transitions.js`, WebGL) |
+| Khung hình | 9:16, 4:5, 1:1, 3:4, 16:9 · Nền mờ hoặc nền màu |
+| Chữ, nhãn, logo | 6 font tiếng Việt · 5 kiểu (viền, nền, đổ bóng, phát sáng, trơn) · Hiệu ứng xuất hiện · Nhãn bán hàng có sẵn · Chèn logo, ảnh |
+| Nhạc, lồng tiếng | Thêm nhiều file (ghép được file từ trang *Giọng đọc AI*) · Vào từ từ, nhỏ dần cuối |
+| Xuất | MP4 (H.264 + AAC) 480p/720p/1080p, 24/30/60 khung hình/giây, không dán logo app |
+
+Khác: hoàn tác/làm lại, mỗi dự án tự lưu thành một bản nháp (IndexedDB) để mở lại, sửa và xuất lại; có đổi tên, nhân bản, xóa.
+Trình duyệt: Chrome/Edge mới, Safari iOS 16.4 trở lên.
+
+**File:** `public/chinh-video/` — `render.js` (dựng khung hình, dùng chung cho xem trước và xuất), `export.js` (đọc, trộn tiếng, nén video),
+`app.js` (giao diện), `sw.js` (offline), `vendor/` (thư viện Mediabunny). Font dùng chung với `public/chinh-anh/fonts/`.
+Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tải bản mới.
+
+**Tự nhận diện hướng:** khi thêm file, app phân loại video dọc, video ngang, video vuông, ảnh và tự chọn khung hình theo số đông (`Media` trong `gallery.js`).
+Bản APK có thư viện riêng với các mục lọc *Video dọc / Video ngang / Ảnh* và album; bản web dùng bảng chọn file của điện thoại vì trình duyệt không cho đọc thư viện.
+
+### Bản APK Android (`android-video/`)
+Vỏ Android chứa sẵn app chỉnh video, **không xin quyền Internet**. Video lưu vào thư viện, album **MocNhienVideo**. Cần Android 7 trở lên.
+
+```bash
+KEYSTORE_PASS=<mật khẩu> bash android-video/build.sh   # → android-video/build/MocNhienVideo-<phiên bản>.apk
+```
+Tăng `versionCode` và `versionName` trong `android-video/AndroidManifest.xml` mỗi lần ra bản mới.
+Giữ lại `android-video/mocnhien-video.keystore` và mật khẩu (không đưa lên GitHub): phải ký bằng đúng file này thì bản mới mới cài đè được.

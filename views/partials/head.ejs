@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap">
-  <link rel="stylesheet" href="/css/styles.css?v=5">
+  <link rel="stylesheet" href="/css/styles.css?v=7">
   <script src="/js/early.js"></script>
   <% if (site.fbPixelId) { %>
   <meta name="fb-pixel-id" content="<%= site.fbPixelId %>">
@@ -57,6 +57,8 @@
           <li><a class="nav-link<%= path === '/dich-vu/' + s.slug ? ' is-active' : '' %>" href="/dich-vu/<%= s.slug %>"<%- path === '/dich-vu/' + s.slug ? ' aria-current="page"' : '' %>><%= s.navName %></a></li>
         <% }) %>
         <li><a class="nav-link<%= path === '/giong-doc' ? ' is-active' : '' %>" href="/giong-doc"<%- path === '/giong-doc' ? ' aria-current="page"' : '' %>>Giọng đọc AI</a></li>
+        <li><a class="nav-link<%= path.toLowerCase() === '/app-chinh-sua-anh-tren-dien-thoai' ? ' is-active' : '' %>" href="/app-chinh-sua-anh-tren-dien-thoai"<%- path.toLowerCase() === '/app-chinh-sua-anh-tren-dien-thoai' ? ' aria-current="page"' : '' %>>Chỉnh ảnh</a></li>
+        <li><a class="nav-link" href="/chinh-video/">Chỉnh video</a></li>
       </ul>
       <a class="btn btn-primary btn-sm nav-cta" href="<%= path.startsWith('/dich-vu/') ? '#dang-ky' : '/#dich-vu' %>">Đăng ký tư vấn</a>
     </nav>
@@ -72,6 +74,8 @@
         <li><a href="/dich-vu/<%= s.slug %>"><span class="mobile-num"><%= s.number %></span><%= s.name %></a></li>
       <% }) %>
       <li><a href="/giong-doc"><span class="mobile-num"><%- icon('voice') %></span>Giọng đọc AI miễn phí</a></li>
+      <li><a href="/app-chinh-sua-anh-tren-dien-thoai"><span class="mobile-num"><%- icon('sparkle') %></span>App chỉnh sửa ảnh miễn phí</a></li>
+      <li><a href="/chinh-video/"><span class="mobile-num"><%- icon('play') %></span>App chỉnh sửa video miễn phí</a></li>
     </ul>
     <a class="btn btn-primary btn-block" href="<%= site.zalo %>" target="_blank" rel="noopener">Nhắn Zalo <%= site.phoneDisplay %></a>
   </div>
