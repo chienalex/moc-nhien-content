@@ -82,6 +82,23 @@
     const sc = fit * S.view.z;
     return { sc, fit, w: src.width, h: src.height, ox: vw / 2 - (src.width * sc) / 2 + S.view.x, oy: vh / 2 - (src.height * sc) / 2 + S.view.y };
   }
+  /* Dấu chìm "mocnhienads": hiện ngay trên ảnh khi chỉnh và được đóng vào ảnh khi lưu. */
+  const WM_TEXT = 'mocnhienads', WM_KEY = 'mocnhien.wm';
+  let wmEnabled = true;
+  try { wmEnabled = localStorage.getItem(WM_KEY) !== '0'; } catch (e) { /* không có bộ nhớ */ }
+  function paintWM(ctx, x, y, w, h) {
+    const short = Math.min(w, h);
+    const size = Math.max(9, short * 0.042), pad = short * 0.03;
+    ctx.save();
+    ctx.font = `800 ${size}px "Be Vietnam Pro", system-ui, sans-serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = size * 0.25; ctx.shadowOffsetY = size * 0.04;
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.fillText(WM_TEXT, x + w - pad, y + h - pad);
+    ctx.restore();
+  }
+  if (document.fonts) document.fonts.load('800 20px "Be Vietnam Pro"').then(() => draw()).catch(() => {});
+
   let drawQueued = false;
   function draw(now) {
     if (now === true) { drawQueued = false; render(); return; }
@@ -99,6 +116,7 @@
     vctx.imageSmoothingEnabled = true;
     vctx.imageSmoothingQuality = 'high';
     vctx.drawImage(src, m.ox, m.oy, m.w * m.sc, m.h * m.sc);
+    if (wmEnabled && !S.comparing && !(S.tool && S.tool.noWM)) paintWM(vctx, m.ox, m.oy, m.w * m.sc, m.h * m.sc);
     if (!S.comparing && S.tool && S.tool.drawOverlay) S.tool.drawOverlay(vctx, m);
   }
   function resetView() { S.view = { z: 1, x: 0, y: 0 }; draw(); }
@@ -419,7 +437,7 @@
     }
     let drag = null;
     const tool = {
-      title: 'Cắt & xoay', canvas, zoom: false,
+      title: 'Cắt & xoay', canvas, zoom: false, noWM: true,
       hint: 'Kéo các góc khung để cắt ảnh',
       build(body) {
         const aspects = [
@@ -1374,7 +1392,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.0';
+  const APP_VER = '3.1';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1966,20 +1984,12 @@
 
   const dlg = $('#saveDialog');
   let saved = null;
-  /* Dấu chìm: chữ "mocnhienads" trắng mờ ở góc dưới bên phải, cỡ chữ theo kích thước ảnh. */
-  const WM_TEXT = 'mocnhienads', WM_KEY = 'mocnhien.wm';
   const wmBox = $('#wmOn');
-  try { wmBox.checked = localStorage.getItem(WM_KEY) !== '0'; } catch (e) { /* không có bộ nhớ */ }
+  wmBox.checked = wmEnabled;
   function withWatermark(src) {
     const c = mk(src.width, src.height), x = ctxOf(c);
     x.drawImage(src, 0, 0);
-    const short = Math.min(c.width, c.height);
-    const size = Math.max(14, Math.round(short * 0.042)), pad = Math.round(short * 0.03);
-    x.font = `800 ${size}px "Be Vietnam Pro", system-ui, sans-serif`;
-    x.textAlign = 'right'; x.textBaseline = 'alphabetic';
-    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = size * 0.25; x.shadowOffsetY = size * 0.04;
-    x.fillStyle = 'rgba(255,255,255,.5)';
-    x.fillText(WM_TEXT, c.width - pad, c.height - pad);
+    paintWM(x, 0, 0, c.width, c.height);
     return c;
   }
   async function buildBlob() {
@@ -1988,6 +1998,7 @@
     return new Promise((r) => src.toBlob(r, 'image/jpeg', 0.92));
   }
   wmBox.addEventListener('change', async () => {
+    wmEnabled = wmBox.checked; draw();
     try { localStorage.setItem(WM_KEY, wmBox.checked ? '1' : '0'); } catch (e) { /* bỏ qua */ }
     if (!saved || !S.base) return;
     const blob = await buildBlob();
