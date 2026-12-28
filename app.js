@@ -24,16 +24,17 @@ app.disable('x-powered-by');
 
 // App chỉnh ảnh (/chinh-anh) nhận diện cơ thể bằng WebAssembly nên cũng cần 'wasm-unsafe-eval'.
 // Trang giọng đọc chạy AI bằng WebAssembly trong Web Worker nên cần nới CSP; các trang khác giữ nguyên.
-const security = (tts, wasm = false) =>
+// App chỉnh video (/chinh-video) phát video từ bộ nhớ máy (blob:) và nén tiếng bằng WebAssembly.
+const security = (tts, wasm = false, video = false) =>
   helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'https://www.facebook.com'],
+        imgSrc: ["'self'", 'data:', 'https://www.facebook.com', ...(video ? ['blob:'] : [])],
         scriptSrc: ["'self'", 'https://connect.facebook.net', ...(tts || wasm ? ["'wasm-unsafe-eval'"] : [])],
-        ...(tts ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
+        ...(tts || video ? { workerSrc: ["'self'", 'blob:'], mediaSrc: ["'self'", 'blob:'] } : {}),
         connectSrc: ["'self'", 'https://www.facebook.com', 'https://connect.facebook.net'],
         formAction: ["'self'"],
         upgradeInsecureRequests: isProd ? [] : null,
@@ -45,8 +46,9 @@ const security = (tts, wasm = false) =>
 const pageSecurity = security(false);
 const ttsSecurity = security(true);
 const photoSecurity = security(false, true);
+const videoSecurity = security(false, true, true);
 app.use((req, res, next) =>
-  (/^\/(giong-doc|tts)(\/|$)/.test(req.path) ? ttsSecurity : /^\/chinh-anh(\/|$)/.test(req.path) ? photoSecurity : pageSecurity)(req, res, next));
+  (/^\/(giong-doc|tts)(\/|$)/.test(req.path) ? ttsSecurity : /^\/chinh-anh(\/|$)/.test(req.path) ? photoSecurity : /^\/chinh-video(\/|$)/.test(req.path) ? videoSecurity : pageSecurity)(req, res, next));
 app.use(compression());
 app.use(express.urlencoded({ extended: true, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
@@ -175,7 +177,7 @@ app.get('/robots.txt', (req, res) => {
 
 app.get('/sitemap.xml', (req, res) => {
   const base = site.url.replace(/\/$/, '');
-  const urls = ['/', '/giong-doc', photoApp.slug, ...services.map((s) => `/dich-vu/${s.slug}`)];
+  const urls = ['/', '/giong-doc', photoApp.slug, '/chinh-video/', ...services.map((s) => `/dich-vu/${s.slug}`)];
   res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)

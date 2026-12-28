@@ -1,0 +1,18 @@
+{
+  "name": "Mộc Nhiên Video",
+  "short_name": "Mộc Nhiên Video",
+  "description": "Chỉnh sửa video miễn phí: cắt ghép, nhạc, chữ, logo, bộ lọc, xuất MP4.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121813",
+  "theme_color": "#121813",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

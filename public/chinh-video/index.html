@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Mộc Nhiên Video</title>
+  <meta name="description" content="App chỉnh sửa video miễn phí trên điện thoại: cắt ghép, thêm nhạc, chèn chữ tiếng Việt, logo, bộ lọc màu, chuyển cảnh, xuất MP4. Video không rời khỏi máy.">
+  <meta name="theme-color" content="#121813">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mộc Nhiên Video">
+  <link rel="canonical" href="https://mocnhienads.com/chinh-video/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="../chinh-anh/fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="btnNew" class="icon-btn" type="button" aria-label="Tạo dự án mới"></button>
+    <div class="top-mid">
+      <button id="btnUndo" class="icon-btn" type="button" aria-label="Hoàn tác" disabled></button>
+      <button id="btnRedo" class="icon-btn" type="button" aria-label="Làm lại" disabled></button>
+    </div>
+    <button id="btnExport" class="btn-primary" type="button">Xuất video</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" aria-label="Khung xem trước video"></canvas>
+    <div id="empty">
+      <img src="icon.svg" width="80" height="80" alt="">
+      <h1>Mộc Nhiên Video</h1>
+      <p>Cắt ghép, thêm nhạc, chèn chữ tiếng Việt và logo, rồi xuất MP4 để đăng bài. Video không rời khỏi máy của bạn.</p>
+      <button id="btnPick" class="btn-primary big" type="button">Chọn video hoặc ảnh</button>
+      <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
+      <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari, chọn <strong>Thêm vào MH chính</strong> để dùng như app.</p>
+    </div>
+    <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang mở…</span></div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+
+  <section id="editor" aria-label="Dòng thời gian">
+    <div class="transport">
+      <span id="time">0:00,0 / 0:00,0</span>
+      <button id="btnPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
+      <span class="zoom">
+        <button id="btnZoomOut" class="icon-btn" type="button" aria-label="Thu nhỏ dòng thời gian"></button>
+        <button id="btnZoomIn" class="icon-btn" type="button" aria-label="Phóng to dòng thời gian"></button>
+      </span>
+    </div>
+    <div class="tl-wrap">
+      <div id="tl"><div id="tlIn"></div></div>
+      <div class="playhead" aria-hidden="true"></div>
+      <button id="btnAdd" type="button" aria-label="Thêm video hoặc ảnh"></button>
+    </div>
+  </section>
+
+  <section id="panel" aria-label="Công cụ đang dùng" hidden>
+    <div id="panelBody"></div>
+    <div class="panel-foot"><span id="panelTitle"></span><button id="btnDone" class="icon-btn ok" type="button" aria-label="Xong"></button></div>
+  </section>
+  <nav id="tools" class="scroller" aria-label="Công cụ"></nav>
+
+  <input id="fileMedia" type="file" accept="video/*,image/*" multiple hidden>
+  <input id="fileAudio" type="file" accept="audio/*,video/*" hidden>
+  <input id="fileLogo" type="file" accept="image/*" hidden>
+
+  <dialog id="dlgText">
+    <form method="dialog">
+      <h2>Nội dung chữ</h2>
+      <label for="textInput">Gõ chữ sẽ hiện trên video</label>
+      <textarea id="textInput" rows="3" maxlength="300"></textarea>
+      <div class="dlg-row"><button class="btn-ghost" value="cancel">Hủy</button><button class="btn-primary" value="ok">Xong</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgNew">
+    <form method="dialog">
+      <h2>Tạo dự án mới?</h2>
+      <p>Dự án đang làm sẽ bị xóa khỏi app. Video gốc trong máy vẫn còn nguyên.</p>
+      <div class="dlg-row"><button class="btn-ghost" value="cancel">Giữ lại</button><button class="btn-primary" value="ok">Tạo mới</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgExport">
+    <div id="exSetup">
+      <h2>Xuất video</h2>
+      <fieldset><legend>Độ nét</legend><div class="seg">
+        <label><input type="radio" name="short" value="1080" checked><span>1080p<small>Nét nhất</small></span></label>
+        <label><input type="radio" name="short" value="720"><span>720p<small>Nhẹ, nhanh</small></span></label>
+        <label><input type="radio" name="short" value="480"><span>480p<small>Gửi Zalo</small></span></label>
+      </div></fieldset>
+      <fieldset><legend>Số khung hình mỗi giây</legend><div class="seg">
+        <label><input type="radio" name="fps" value="24"><span>24</span></label>
+        <label><input type="radio" name="fps" value="30" checked><span>30</span></label>
+        <label><input type="radio" name="fps" value="60"><span>60</span></label>
+      </div></fieldset>
+      <p id="exInfo" class="tip"></p>
+      <div class="dlg-row"><button id="exClose" class="btn-ghost" type="button">Đóng</button><button id="exStart" class="btn-primary" type="button">Bắt đầu xuất</button></div>
+    </div>
+    <div id="exRun" hidden>
+      <h2>Đang xuất <span id="exPct">0%</span></h2>
+      <progress id="exBar" max="1" value="0" aria-label="Tiến độ xuất video"></progress>
+      <p id="exMsg" class="tip"></p>
+      <p class="tip">Giữ app mở và màn hình sáng cho đến khi xong.</p>
+      <div class="dlg-row"><button id="exCancel" class="btn-ghost" type="button">Hủy</button></div>
+    </div>
+    <div id="exDone" hidden>
+      <h2>Video đã xong</h2>
+      <video id="exVideo" controls playsinline></video>
+      <p id="exResult" class="tip"></p>
+      <div class="dlg-row wrap">
+        <button id="exShare" class="btn-primary" type="button" hidden>Lưu vào Ảnh / Chia sẻ</button>
+        <a id="exSave" class="btn-primary" download>Tải về máy</a>
+        <button id="exBack" class="btn-ghost" type="button">Chỉnh tiếp</button>
+      </div>
+    </div>
+    <div id="exFail" hidden>
+      <h2>Chưa xuất được</h2>
+      <p id="exErr"></p>
+      <div class="dlg-row"><button id="exRetry" class="btn-primary" type="button">Chọn lại</button></div>
+    </div>
+  </dialog>
+
+  <script src="vendor/mediabunny.js"></script>
+  <script src="render.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
