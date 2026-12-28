@@ -3,9 +3,14 @@ package vn.mocnhien.video;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Matrix;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,6 +27,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -36,6 +46,8 @@ public class MainActivity extends Activity {
     private static final String START = "https://" + HOST + "/www/chinh-video/index.html";
     private static final int REQ_PICK = 1;
     private static final int REQ_PERM = 2;
+    private static final int REQ_MEDIA = 3;
+    private static final int MAX_ITEMS = 3000;
 
     private static final Map<String, String> MIME = new HashMap<String, String>();
     static {
@@ -50,6 +62,8 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    /** Các file đã chọn trong thư viện của app, trả thẳng cho ô chọn file ở lần bấm kế tiếp. */
+    private volatile Uri[] picks;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,6 +90,7 @@ public class MainActivity extends Activity {
                 if (!HOST.equals(u.getHost())) return null;
                 String path = u.getPath();
                 try {
+                    if (path.startsWith("/media/")) return serveMedia(path.split("/"));
                     InputStream in = getAssets().open(path.substring(1));
                     String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
                     String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
@@ -104,6 +119,12 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picks != null) {
+                    Uri[] chosen = picks;
+                    picks = null;
+                    callback.onReceiveValue(chosen);
+                    return true;
+                }
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
@@ -154,6 +175,134 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
+    /* ---------- Thư viện trong app ---------- */
+
+    private boolean has(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** "all": xem được toàn bộ; "some": chỉ các file người dùng cho phép (Android 14); "none": chưa có quyền. */
+    private String mediaAccess() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (has("android.permission.READ_MEDIA_VIDEO") && has("android.permission.READ_MEDIA_IMAGES")) return "all";
+            if (Build.VERSION.SDK_INT >= 34 && has("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")) return "some";
+            if (has("android.permission.READ_MEDIA_VIDEO") || has("android.permission.READ_MEDIA_IMAGES")) return "some";
+            return "none";
+        }
+        return has(Manifest.permission.READ_EXTERNAL_STORAGE) ? "all" : "none";
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == REQ_MEDIA) web.evaluateJavascript("window.__mediaAccess && window.__mediaAccess('" + mediaAccess() + "')", null);
+    }
+
+    private static Uri baseUri(String kind) {
+        return "v".equals(kind) ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+    }
+
+    private static Uri itemUri(String kind, String id) {
+        return ContentUris.withAppendedId(baseUri(kind), Long.parseLong(id));
+    }
+
+    private static WebResourceResponse reply(String mime, byte[] data) {
+        return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "utf-8", new ByteArrayInputStream(data));
+    }
+
+    /** /media/list · /media/thumb/{v|i}/{id} · /media/info/v/{id} */
+    private WebResourceResponse serveMedia(String[] p) throws Exception {
+        if ("list".equals(p[2])) {
+            JSONArray all = new JSONArray();
+            listInto(all, "v");
+            listInto(all, "i");
+            return reply("application/json", all.toString().getBytes("UTF-8"));
+        }
+        if ("info".equals(p[2])) return reply("application/json", videoInfo(p[4]).toString().getBytes("UTF-8"));
+        Bitmap b = thumb(p[3], Long.parseLong(p[4]));
+        if (b == null) throw new Exception("no thumb");
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.JPEG, 80, os);
+        return reply("image/jpeg", os.toByteArray());
+    }
+
+    private void listInto(JSONArray out, String kind) {
+        boolean video = "v".equals(kind);
+        // Từ Android 11, hệ thống ghi sẵn góc xoay của video; bản cũ hơn phải đọc từng file (videoInfo).
+        boolean knowsTurn = !video || Build.VERSION.SDK_INT >= 30;
+        String[] cols = {"_id", "width", "height", "date_added", "bucket_display_name", knowsTurn ? "orientation" : "_id", video ? "duration" : "_id"};
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(baseUri(kind), cols, null, null, "date_added DESC");
+            for (int n = 0; c != null && n < MAX_ITEMS && c.moveToNext(); n++) {
+                int w = c.getInt(1);
+                int h = c.getInt(2);
+                boolean sure = knowsTurn && w > 0 && h > 0;
+                if (knowsTurn && c.getInt(5) % 180 != 0) {
+                    int t = w;
+                    w = h;
+                    h = t;
+                }
+                JSONObject o = new JSONObject();
+                o.put("k", kind);
+                o.put("id", String.valueOf(c.getLong(0)));
+                o.put("w", w);
+                o.put("h", h);
+                o.put("sure", sure);
+                o.put("t", c.getLong(3));
+                o.put("album", c.isNull(4) ? "" : c.getString(4));
+                if (video) o.put("dur", c.getLong(6) / 1000.0);
+                out.put(o);
+            }
+        } catch (Exception ignored) {
+            // Chỉ được cấp quyền một trong hai loại: bỏ qua loại kia.
+        } finally {
+            if (c != null) c.close();
+        }
+    }
+
+    private static int num(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private JSONObject videoInfo(String id) throws Exception {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(this, itemUri("v", id));
+            int w = num(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int h = num(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            boolean turned = num(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)) % 180 != 0;
+            JSONObject o = new JSONObject();
+            o.put("w", turned ? h : w);
+            o.put("h", turned ? w : h);
+            return o;
+        } finally {
+            r.release();
+        }
+    }
+
+    private Bitmap thumb(String kind, long id) {
+        Bitmap b = "v".equals(kind)
+                ? MediaStore.Video.Thumbnails.getThumbnail(getContentResolver(), id, MediaStore.Video.Thumbnails.MINI_KIND, null)
+                : MediaStore.Images.Thumbnails.getThumbnail(getContentResolver(), id, MediaStore.Images.Thumbnails.MINI_KIND, null);
+        if (b == null) return null;
+        Matrix m = new Matrix();
+        float k = Math.min(1f, 300f / Math.min(b.getWidth(), b.getHeight()));
+        m.postScale(k, k);
+        if ("i".equals(kind) && Build.VERSION.SDK_INT < 29) {
+            // Bản Android cũ không tự xoay ảnh nhỏ theo hướng chụp.
+            Cursor c = getContentResolver().query(itemUri(kind, String.valueOf(id)), new String[]{"orientation"}, null, null, null);
+            if (c != null) {
+                if (c.moveToFirst()) m.postRotate(c.getInt(0));
+                c.close();
+            }
+        }
+        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+    }
+
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(window.__back && window.__back()) ? 1 : 0", new ValueCallback<String>() {
@@ -193,6 +342,36 @@ public class MainActivity extends Activity {
         private File file;
         private String mime;
         private Uri saved;
+
+        @JavascriptInterface
+        public String access() {
+            return mediaAccess();
+        }
+
+        /** Hỏi quyền xem ảnh, video; kết quả trả về qua window.__mediaAccess. */
+        @JavascriptInterface
+        public void askAccess() {
+            final String[] want = Build.VERSION.SDK_INT >= 34
+                    ? new String[]{"android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"}
+                    : Build.VERSION.SDK_INT >= 33
+                    ? new String[]{"android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_IMAGES"}
+                    : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    requestPermissions(want, REQ_MEDIA);
+                }
+            });
+        }
+
+        /** Nhận danh sách đã chọn, dạng "v:12,i:34"; ô chọn file sẽ nhận đúng các file này. */
+        @JavascriptInterface
+        public void setPicks(String list) {
+            String[] a = list.split(",");
+            Uri[] u = new Uri[a.length];
+            for (int i = 0; i < a.length; i++) u[i] = itemUri(a[i].substring(0, 1), a[i].substring(2));
+            picks = u;
+        }
 
         @JavascriptInterface
         public synchronized String saveBegin(String name, String type) {

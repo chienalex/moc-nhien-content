@@ -221,6 +221,9 @@ Trình duyệt: Chrome/Edge mới, Safari iOS 16.4 trở lên.
 `app.js` (giao diện), `sw.js` (offline), `vendor/` (thư viện Mediabunny). Font dùng chung với `public/chinh-anh/fonts/`.
 Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tải bản mới.
 
+**Tự nhận diện hướng:** khi thêm file, app phân loại video dọc, video ngang, video vuông, ảnh và tự chọn khung hình theo số đông (`Media` trong `gallery.js`).
+Bản APK có thư viện riêng với các mục lọc *Video dọc / Video ngang / Ảnh* và album; bản web dùng bảng chọn file của điện thoại vì trình duyệt không cho đọc thư viện.
+
 ### Bản APK Android (`android-video/`)
 Vỏ Android chứa sẵn app chỉnh video, **không xin quyền Internet**. Video lưu vào thư viện, album **MocNhienVideo**. Cần Android 7 trở lên.
 

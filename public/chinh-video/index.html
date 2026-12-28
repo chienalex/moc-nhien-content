@@ -67,6 +67,20 @@
   <input id="fileAudio" type="file" accept="audio/*,video/*" hidden>
   <input id="fileLogo" type="file" accept="image/*" hidden>
 
+  <dialog id="dlgGallery" aria-label="Chọn video và ảnh">
+    <header class="g-top">
+      <button id="gBack" class="icon-btn" type="button" aria-label="Quay lại"></button>
+      <select id="gAlbum" aria-label="Album"></select>
+      <button id="gBrowse" class="btn-ghost" type="button">Tệp khác</button>
+    </header>
+    <div id="gTabs" class="scroller" role="group" aria-label="Lọc theo loại"></div>
+    <div id="gBody"><div id="gGrid"></div><div id="gNote"></div></div>
+    <footer class="g-foot">
+      <div class="g-info"><p id="gSum" aria-live="polite"></p><button id="gOk" class="btn-primary" type="button" disabled>Thêm</button></div>
+      <div id="gPicked" class="scroller"></div>
+    </footer>
+  </dialog>
+
   <dialog id="dlgText">
     <form method="dialog">
       <h2>Nội dung chữ</h2>
@@ -127,6 +141,7 @@
   <script src="vendor/mediabunny.js"></script>
   <script src="render.js"></script>
   <script src="export.js"></script>
+  <script src="gallery.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

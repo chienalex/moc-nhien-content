@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="vn.mocnhien.video"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <!-- Android 7 trở lên: WebView cập nhật qua CH Play, có bộ nén video WebCodecs. -->
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <!-- Chỉ Android 9 trở xuống mới cần quyền này để lưu video. App không xin quyền Internet: chạy hoàn toàn offline. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+    <!-- Đọc danh sách video, ảnh để hiện thư viện trong app. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <application
         android:label="Mộc Nhiên Video"

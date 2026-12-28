@@ -15,7 +15,7 @@
     font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
-  for (const [id, n] of Object.entries({ btnNew: 'file', btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnDone: 'check' })) $(id).innerHTML = svg(n);
+  for (const [id, n] of Object.entries({ btnNew: 'file', btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
 
   const el = (tag, cls, props) => { const e = document.createElement(tag); if (cls) e.className = cls; return Object.assign(e, props); };
   const fmt = (t) => { const x = Math.floor(t * 10 + 1e-6); return `${Math.floor(x / 600)}:${String(Math.floor(x / 10) % 60).padStart(2, '0')},${x % 10}`; };
@@ -221,11 +221,10 @@
     }
     busy(null);
     if (bad.length) toast(bad.join('. '), 5000);
+    else if (added.length) toast(`Đã nhận diện ${Media.summary(added.map((c) => media.get(c.media)))}`, 4000);
     if (!added.length) return;
     if (first) {
-      const m = media.get(added[0].media);
-      const r = m.w / m.h;
-      P.ratio = r > 1.2 ? '16:9' : r > .9 ? '1:1' : r > .7 ? '4:5' : '9:16';
+      P.ratio = Media.bestRatio(added.map((c) => media.get(c.media)));
     }
     P.clips.splice(at, 0, ...added);
     sel = null;
@@ -958,7 +957,7 @@
 
   const Panels = {
     ratio: { title: 'Khung hình', build: () => [
-      chips(Render.RATIOS, P.ratio, (id) => { P.ratio = id; commit(); }),
+      chips([{ id: 'auto', name: 'Tự động', use: 'Theo số đông' }, ...Render.RATIOS], P.ratio, (id) => { P.ratio = id === 'auto' ? Media.bestRatio(P.clips.map((c) => media.get(c.media))) : id; commit(); }),
       chips([{ id: 'blur', name: 'Nền mờ' }, { id: 'color', name: 'Nền màu' }], P.bg.type, (id) => { P.bg.type = id; commit(); }),
       ...(P.bg.type === 'color' ? [palette(P.bg.color, (c) => { P.bg.color = c; })] : []),
     ] },
@@ -1101,7 +1100,8 @@
   window.addEventListener('beforeunload', (e) => { if (abort) e.preventDefault(); });
 
   /* ---------- Nút bấm chung ---------- */
-  const pickMedia = () => $('fileMedia').click();
+  const browse = () => $('fileMedia').click();
+  const pickMedia = () => { pause(); if (Gallery.available) Gallery.open({ first: !P.clips.length, pick: browse, browse }); else browse(); };
   $('btnPick').onclick = $('btnAdd').onclick = pickMedia;
   for (const [id, fn] of [['fileMedia', (f) => addMedia(f)], ['fileAudio', (f) => addAudio(f[0])], ['fileLogo', (f) => addLogo(f[0])]]) $(id).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; fn(f); };
   $('btnPlay').onclick = () => (playing ? pause() : play());
