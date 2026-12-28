@@ -63,7 +63,7 @@
   }
 
   function taoWorker() {
-    worker = new Worker('/giong-doc/may/worker.js?v=4');
+    worker = new Worker('/giong-doc/may/worker');
     worker.onmessage = function (e) {
       var d = e.data;
       if (!dangChay) return;
