@@ -256,3 +256,9 @@ dialog input[type=text] { width: 100%; min-height: 48px; margin-bottom: 14px; pa
 .fx.on canvas, .fx.on .fx-none { box-shadow: 0 0 0 2.5px var(--clay-hi); }
 .fx.on { color: var(--clay-hi); }
 .slider.off { opacity: .35; }
+/* Mốc chuyển động */
+.transport .end { white-space: nowrap; }
+.key { position: absolute; z-index: 1; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; padding: 0; border: 1.5px solid #1a221c; border-radius: 2px; background: #fff; transform: rotate(45deg); pointer-events: none; opacity: .75; }
+.key::before { content: ""; position: absolute; inset: -4px; }
+.key.on { z-index: 3; width: 16px; height: 16px; margin: -8px 0 0 -8px; opacity: 1; pointer-events: auto; }
+.key.now { background: #ff4d4d; border-color: #fff; }

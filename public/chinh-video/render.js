@@ -71,6 +71,34 @@ const Render = (() => {
 
   const srcTime = (it, t) => clamp(it.clip.in + (t - it.start) * it.clip.speed, it.clip.in, Math.max(it.clip.in, it.clip.out - .001));
 
+  /* ---------- Mốc chuyển động ----------
+     Mỗi mốc: {t, ease, ...vị trí}. Đoạn video tính t theo thời gian của file gốc nên cắt, tách, đổi tốc độ
+     mốc vẫn đúng chỗ; chữ và logo tính t theo dòng thời gian. ease là nhịp từ mốc đó tới mốc sau. */
+  const POSE = { clip: ['x', 'y', 'scale'], layer: ['x', 'y', 'size', 'rot', 'opacity'] };
+  const EASES = [
+    { id: 'linear', name: 'Đều', f: (p) => p }, { id: 'smooth', name: 'Êm hai đầu', f: (p) => p * p * (3 - 2 * p) },
+    { id: 'in', name: 'Nhanh dần', f: (p) => p * p }, { id: 'out', name: 'Chậm dần', f: (p) => 1 - (1 - p) ** 2 },
+    { id: 'hold', name: 'Nhảy thẳng', f: () => 0 },
+  ];
+  /** Vị trí, độ phóng của o tại thời điểm t (null nếu o không có mốc). */
+  function pose(o, kind, t) {
+    const k = o.keys;
+    if (!k || !k.length) return null;
+    let i = 0;
+    while (i < k.length && k[i].t <= t) i++;
+    const a = k[Math.max(0, i - 1)];
+    const b = k[Math.min(k.length - 1, i)];
+    const p = b.t > a.t ? (EASES.find((e) => e.id === a.ease) || EASES[0]).f(clamp((t - a.t) / (b.t - a.t), 0, 1)) : 0;
+    const out = {};
+    for (const n of POSE[kind]) {
+      let d = b[n] - a[n];
+      if (n === 'rot') d = Math.atan2(Math.sin(d), Math.cos(d)); // xoay theo đường ngắn
+      out[n] = a[n] + d * p;
+    }
+    return out;
+  }
+  const posed = (o, kind, t) => (o.keys && o.keys.length ? { ...o, ...pose(o, kind, t) } : o);
+
   /* ---------- Lọc màu bằng WebGL ---------- */
   function colorParams(c) {
     const f = (FILTERS.find((x) => x.id === c.filter) || FILTERS[0]).p;
@@ -301,20 +329,20 @@ const Render = (() => {
       const vis = visibleAt(lay, t);
       ctx.globalAlpha = 1;
       if (!vis.length) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
-      if (vis.length === 1) drawClip(ctx, W, H, proj, vis[0].clip, getSrc(vis[0]));
+      if (vis.length === 1) drawClip(ctx, W, H, proj, posed(vis[0].clip, 'clip', srcTime(vis[0], t)), getSrc(vis[0]));
       if (vis.length === 2) {
         const [a, b] = vis;
         const p = clamp((t - b.start) / a.over, 0, 1);
         size(la, W, H); size(lb, W, H);
-        drawClip(la.x, W, H, proj, a.clip, getSrc(a));
-        drawClip(lb.x, W, H, proj, b.clip, getSrc(b));
+        drawClip(la.x, W, H, proj, posed(a.clip, 'clip', srcTime(a, t)), getSrc(a));
+        drawClip(lb.x, W, H, proj, posed(b.clip, 'clip', srcTime(b, t)), getSrc(b));
         mix(ctx, W, H, la.c, lb.c, a.clip.trans.type, p);
         ctx.globalAlpha = 1;
       }
-      for (const l of proj.layers) if (t >= l.start && t < l.end) drawLayer(ctx, W, H, l, t, media);
+      for (const l of proj.layers) if (t >= l.start && t < l.end) drawLayer(ctx, W, H, posed(l, 'layer', t), t, media);
     }
     return { drawFrame };
   }
 
-  return { FONTS, FILTERS, RATIOS, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
+  return { FONTS, FILTERS, RATIOS, POSE, EASES, pose, posed, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
 })();
