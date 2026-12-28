@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="vn.mocnhien.video"
-    android:versionCode="11"
-    android:versionName="2.0">
+    android:versionCode="12"
+    android:versionName="2.1">
 
     <!-- Android 7 trở lên: WebView cập nhật qua CH Play, có bộ nén video WebCodecs. -->
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />

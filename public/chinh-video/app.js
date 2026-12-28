@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    keys: 'M3 6h18v12H3zM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    reset: 'M4 5v5h5M4 10a8 8 0 1 1 0 5', pick: 'M13 7l4 4M15 9l-8.500 8.500L4 20l2.500-2.500M6.500 17.500L15 9M14 6l2.500-2.500a1.800 1.800 0 0 1 4 4L18 10z', keys: 'M3 6h18v12H3zM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -352,6 +352,7 @@
   const span = () => { const s = Math.min(T, Math.max(0, lay.total - 1)); return { start: s, end: Math.min(lay.total, s + 3) }; };
   function newLayer(props) {
     const l = { id: uid(), ...span(), x: .5, y: .5, rot: 0, opacity: 1, anim: 'none', ...props };
+    if (l.type === 'text') l.nw = true;
     P.layers.push(l);
     return l;
   }
@@ -593,7 +594,7 @@
     vctx.shadowBlur = 3 * r;
     vctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
     vctx.restore();
-    const h = handleOf(b);
+    const h = inside(handleOf(b));
     const knob = (c, turn, path) => {
       vctx.save();
       vctx.translate(c.x, c.y);
@@ -744,8 +745,7 @@
     syncPose();
     drawKeyUI();
     comp.drawFrame(vctx, view.width, view.height, ty ? { ...P, layers: P.layers.map((l) => (l.id === ty.id ? { ...l, anim: 'none' } : l)) } : P, lay, Math.min(T, lay.total - .001), srcOf);
-    drawSelection();
-    drawRuler();
+    if (picking) drawPick(); else { drawSelection(); drawRuler(); }
     if (!gripping && Math.abs(tl.scrollLeft - T * pps) > 1) tl.scrollLeft = T * pps;
   }
   requestAnimationFrame(loop);
@@ -1146,8 +1146,10 @@
   const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, r: Math.atan2(b.y - a.y, b.x - a.x) }; };
   const grab = () => { const o = find(sel); if (o && sel.type !== 'audio') g = { ...g, o, s: { ...o }, p: fingers.size > 1 ? pair() : { ...[...fingers.values()][0] }, two: fingers.size > 1 }; };
 
+  const pickAt = (e) => { const q = at(e); picking.x = q.x; picking.y = q.y; dirty = true; };
   view.addEventListener('pointerdown', (e) => {
     if (isFull()) return;
+    if (picking) { view.setPointerCapture(e.pointerId); picking.id = e.pointerId; pickAt(e); return; }
     if (playing) { pause(); return; }
     $('toast').hidden = true;
     view.setPointerCapture(e.pointerId);
@@ -1161,7 +1163,7 @@
       const l = sel?.type === 'layer' && find(sel);
       if (l && T >= l.start && T < l.end) {
         const b = Render.layerBox(vctx, view.width, view.height, l, media);
-        const h = handleOf(b);
+        const h = inside(handleOf(b));
         const c = closeOf(b);
         const dc = Math.hypot(p.x - c.x, p.y - c.y);
         const ds = Math.hypot(p.x - h.x, p.y - h.y);
@@ -1180,6 +1182,7 @@
     grab();
   });
   view.addEventListener('pointermove', (e) => {
+    if (picking) { if (picking.id === e.pointerId) pickAt(e); return; }
     if (!fingers.has(e.pointerId) || !g) return;
     fingers.set(e.pointerId, at(e));
     if (!g.o) return;
@@ -1219,13 +1222,21 @@
     if (fingers.size) { g.spin = null; grab(); return; }
     ruler = null;
     dirty = true;
-    if (g.moved) { commit(); if (panel) drawPanel(); } else if (g.tap && e.type === 'pointerup') {
+    if (g.moved) { if (ty) ty.sized = true; commit(); if (panel) drawPanel(); } else if (g.tap && e.type === 'pointerup') {
       if (g.over && g.over.type === 'text') editText(g.over);
       else if (!g.over && !g.spin) select(null);
     }
     g = null;
   };
   const liftOrKill = (e) => {
+    if (picking) {
+      if (picking.id !== e.pointerId) return;
+      // Đọc màu ở khung hình kế tiếp, khi điểm chạm cuối đã được vẽ.
+      pickAt(e);
+      const q = picking;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (picking !== q) return; stopPick(); if (q.c && find(sel)) { q.set(q.c); commit(); drawPanel(); } }));
+      return;
+    }
     if (g?.kill && fingers.size === 1 && !g.moved && e.type === 'pointerup') { fingers.clear(); g = null; remove(); return; }
     lift(e);
   };
@@ -1246,7 +1257,15 @@
     refresh();
   }
 
+  /** Chữ của bản nháp cũ từng tự xuống dòng: chốt các dòng như đang thấy, từ đó không tự đổi nữa. */
+  function fixLines() {
+    const l = sel?.type === 'layer' && find(sel);
+    if (!l || l.type !== 'text' || l.nw || !document.fonts.check(Render.fontCss(l.font, 40), l.text)) return;
+    l.text = Render.layerBox(vctx, view.width, view.height, l, media).lines.join('\n');
+    l.nw = true;
+  }
   function refresh() {
+    fixLines();
     document.body.classList.toggle('has', P.clips.length > 0);
     $('btnUndo').disabled = hi === 0;
     $('btnRedo').disabled = hi >= hist.length - 1;
@@ -1349,6 +1368,8 @@
   function fitInput() { const i = $('textInput'); i.style.height = 'auto'; i.style.height = `${Math.min(96, i.scrollHeight + 2)}px`; }
   function tyTab(k) {
     ty.tab = k;
+    stopPick();
+    mixing = null;
     const i = $('textInput');
     if (k === 'keys') { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } else i.blur();
     drawTyper();
@@ -1356,7 +1377,7 @@
   function drawTyper() {
     const empty = !$('textInput').value.trim();
     $('tyTabs').replaceChildren(...Object.entries(TABS).map(([k, [ic, name]]) => {
-      const b = el('button', `icon-btn${k === ty.tab ? ' on' : ''}`, { type: 'button', innerHTML: svg(ic), disabled: k !== 'keys' && empty, onclick: () => tyTab(k) });
+      const b = el('button', `icon-btn${k === ty.tab ? ' on' : ''}`, { type: 'button', innerHTML: k === 'color' ? '<i class="wheel"></i>' : svg(ic), disabled: k !== 'keys' && empty, onclick: () => tyTab(k) });
       b.setAttribute('aria-label', name);
       b.setAttribute('aria-pressed', k === ty.tab);
       return b;
@@ -1371,6 +1392,8 @@
     const t = ty;
     const l = P.layers.find((x) => x.id === t.id);
     const text = l ? l.text.trim() : '';
+    stopPick();
+    mixing = null;
     const touched = t.touched || hist !== t.hist;
     ty = null;
     document.body.classList.remove('typing');
@@ -1392,6 +1415,12 @@
     const l = P.layers.find((x) => x.id === ty?.id);
     if (!l) return;
     l.text = $('textInput').value;
+    // Chữ mới gõ dài quá khung: thu nhỏ cho vừa một dòng, không tự xuống dòng.
+    if (ty.fresh && !ty.sized) {
+      l.size = .09;
+      const b = Render.layerBox(vctx, view.width, view.height, l, media);
+      if (b.w > view.width * .92) l.size = Math.max(.02, .09 * view.width * .92 / b.w);
+    }
     fitInput();
     drawTyper();
     dirty = true;
@@ -1488,6 +1517,132 @@
     r.classList.add('swatch-row');
     return r;
   };
+
+  /* ---------- Màu chữ: từng lớp chữ, viền, bóng, sáng, nền ---------- */
+  const SOLIDS = `ffffff cccccc 999999 666666 000000 ffcdd2 ff8a80 ff5252 ff1744 b71c1c ffe0b2 ffcc80 ff9f45 ff4500 bf2600 fff9c4 ffff8d ffea00 ffb300 ff6d00
+    f8bbd0 ff80ab ff4081 f50057 ad1457 e1bee7 ea80fc e040fb d500f9 6a1b9a d1c4e9 b388ff 7c4dff 651fff 3a1fb0 bbdefb 82b1ff 448aff 0d6efd 0d47a1
+    b2ebf2 84ffff 18ffff 00e5ff 00796b b2dfdb a7ffeb 64ffda 1de9b6 00695c c8e6c9 b9f6ca 69f0ae 00e676 1b8a3a f0f4c3 f4ff81 eeff41 c6ff00 689f00 d7ccc8 a1887f 795548 5d4037 3e2723`.trim().split(/\s+/).map((c) => `#${c}`);
+  const GRADS = ['#ffd700,#fff6b0,#c8901a', '#ffe29a,#b8622f', '#ffffff,#9aa5a0', '#e6e9f0,#7a8794', '#b7f8a0,#2e8b57', '#d4fc79,#96e6a1', '#ffd1dc,#ff5fa2', '#ff9a9e,#fecfef', '#f6d365,#fda085', '#ff512f,#f09819', '#ff1744,#7a0010', '#fa709a,#fee140', '#a18cd1,#fbc2eb', '#c471f5,#fa71cd', '#667eea,#764ba2', '#4facfe,#00f2fe', '#89f7fe,#66a6ff', '#2f6fed,#0b1f66', '#43e97b,#38f9d7', '#0f2027,#2c7a7b', '#232526,#8a8f94', '#ff0080,#ff8c00,#40e0d0', '#ff1744,#ffea00,#00e676,#2979ff,#d500f9'].map((c) => `g:${c}`);
+  const css = (c) => (c.startsWith('g:') ? `linear-gradient(${c.slice(2)})` : c);
+  const flat = (c) => (c.startsWith('g:') ? c.slice(2, 9) : c);
+  const FX = { // [tên, mặc định, tên thanh trượt]
+    fill: ['Chữ'], stroke: ['Viền', { c: '#ffffff', v: .34 }, 'Độ dày'], shadow: ['Bóng', { c: '#000000', v: .5 }, 'Độ lệch'],
+    glow: ['Tia sáng', { c: '#ffd23f', v: .5 }, 'Độ sáng'], box: ['Nền', { c: '#e5383b', v: 1 }, 'Độ rõ'], opacity: ['Độ mờ'],
+  };
+  const LOOKS = [
+    { color: '#ffffff' }, { color: '#ff1744', fx: { stroke: { c: '#ffffff', v: .34 } } }, { color: '#ffffff', fx: { stroke: { c: '#000000', v: .34 } } }, { color: '#ffb300', fx: { stroke: { c: '#000000', v: .4 } } },
+    { color: 'g:#ffd700,#fff6b0,#c8901a', fx: { stroke: { c: '#3e2723', v: .3 }, shadow: { c: '#000000', v: .5 } } }, { color: '#ffffff', fx: { box: { c: '#ff1744', v: 1 } } }, { color: '#000000', fx: { box: { c: '#ffea00', v: 1 } } },
+    { color: '#ffffff', fx: { box: { c: '#000000', v: .6 } } }, { color: '#ffd700', fx: { box: { c: '#1b4332', v: 1 } } }, { color: '#ffffff', fx: { glow: { c: '#ff4081', v: .6 } } }, { color: '#ffffff', fx: { glow: { c: '#00e5ff', v: .6 } } },
+    { color: 'g:#ff0080,#ff8c00,#40e0d0', fx: { stroke: { c: '#ffffff', v: .34 } } },
+  ];
+  let part = 'fill';
+  let mixing = null; // đang mở bảng pha màu: {h, s, v}
+  let picking = null; // đang hút màu trên video: {set, x, y, c}
+  const stripX = {};
+  /** Tách chữ đang dùng kiểu có sẵn thành các lớp màu riêng để chỉnh. */
+  function layers(l) { if (!l.fx) { const { fill, ...fx } = Render.lookOf(l); l.color = fill; l.fx = fx; } return l; }
+  const mine = () => { try { return JSON.parse(localStorage.getItem('mn-video-looks')) || []; } catch { return []; } };
+  function lookChip(k, cur) {
+    const b = el('button', `look${JSON.stringify(cur) === JSON.stringify(Render.lookOf({ fx: {}, ...k })) ? ' on' : ''}`, { type: 'button' });
+    const cv = el('canvas', '', { width: 112, height: 80 });
+    const c = cv.getContext('2d');
+    c.fillStyle = '#5b665e'; c.fillRect(0, 0, 112, 80);
+    Render.drawLayer(c, 112, 80, { type: 'text', nw: true, text: 'Aa', size: .55, x: .5, y: .5, rot: 0, font: 'Be Vietnam Pro', anim: 'none', start: 0, end: 9, fx: {}, ...k }, 4, media);
+    b.append(cv);
+    return b;
+  }
+  function colorPanel() {
+    const l = find(sel);
+    const k = Render.lookOf(l);
+    const heads = row(...Object.entries(FX).map(([id, [name]]) => {
+      const b = el('button', `fx-tab${id === part ? ' on' : ''}${id === 'opacity' ? (l.opacity < 1 ? ' used' : '') : k[id] ? ' used' : ''}`, { type: 'button', textContent: name, onclick: () => { part = id; mixing = null; stopPick(); drawPanel(); } });
+      b.setAttribute('aria-pressed', id === part);
+      return b;
+    }));
+    heads.classList.add('fx-tabs');
+    if (part === 'opacity') return [heads, slider('Độ rõ', l.opacity, .05, 1, .01, pct, (v) => { l.opacity = v; }, 1)];
+    const now = part === 'fill' ? k.fill : k[part]?.c;
+    const set = (c) => { layers(l); if (part === 'fill') l.color = c; else l.fx[part] = { ...(l.fx[part] || FX[part][1]), c }; dirty = true; };
+    if (mixing) return [heads, ...mixer(now, set)];
+    const id = part;
+    const s = el('div', 'colors');
+    const btn = (ic, name, fn, cls = '') => { const b = el('button', `sw-btn ${cls}`, { type: 'button', innerHTML: ic ? svg(ic) : '', onclick: fn }); b.setAttribute('aria-label', name); s.append(b); };
+    if (part !== 'fill') btn('ban', `Bỏ ${FX[part][0].toLowerCase()}`, () => { layers(l); l.fx[part] = null; commit(); drawPanel(); }, now ? '' : 'on');
+    btn('pick', 'Hút màu từ video', () => { picking = { set, x: view.width / 2, y: view.height / 2 }; dirty = true; toast('Chạm hoặc rê ngón tay trên video tới màu cần lấy, rồi nhấc tay.', 5000); });
+    btn('', 'Pha màu', () => { mixing = hsv(flat(now || FX[part][1].c)); drawPanel(); }, 'rainbow');
+    for (const c of [...SOLIDS, ...(part === 'fill' || part === 'box' ? GRADS : [])]) {
+      const b = el('button', `sw${c === now ? ' on' : ''}`, { type: 'button', onclick: () => { stripX[id] = s.scrollLeft; set(c); commit(); drawPanel(); } });
+      b.style.background = css(c);
+      b.setAttribute('aria-label', `Màu ${c.replace('g:', 'chuyển sắc ')}`);
+      s.append(b);
+    }
+    s.onscroll = () => { stripX[id] = s.scrollLeft; };
+    queueMicrotask(() => { s.scrollLeft = stripX[id] || 0; });
+    if (part === 'fill') {
+      const looks = row(el('button', 'look add', { type: 'button', innerHTML: svg('plus'), onclick: () => {
+        const { fill, ...fx } = Render.lookOf(l);
+        const one = { color: fill, fx };
+        try { localStorage.setItem('mn-video-looks', JSON.stringify([one, ...mine().filter((x) => JSON.stringify(x) !== JSON.stringify(one))].slice(0, 8))); toast('Đã lưu kiểu màu này để dùng lại.'); } catch { toast('Máy không cho lưu kiểu màu.'); }
+        drawPanel();
+      } }), ...[...mine(), ...LOOKS].map((o) => { const b = lookChip(o, k); b.onclick = () => { l.color = o.color; l.fx = structuredClone(Render.lookOf({ fx: {}, ...o })); delete l.fx.fill; commit(); drawPanel(); }; b.setAttribute('aria-label', 'Kiểu màu có sẵn'); return b; }));
+      looks.firstChild.setAttribute('aria-label', 'Lưu kiểu màu đang dùng');
+      return [heads, s, looks];
+    }
+    const v = k[part];
+    return [heads, s, v ? slider(FX[part][2], v.v, part === 'box' ? .05 : .02, 1, .01, pct, (x) => { layers(l); l.fx[part].v = x; }) : el('p', 'note', { textContent: `Chạm một màu để thêm ${FX[part][0].toLowerCase()}.` })];
+  }
+  function hsv(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, gr, b] = [n >> 16, (n >> 8) & 255, n & 255].map((x) => x / 255);
+    const hi2 = Math.max(r, gr, b);
+    const d = hi2 - Math.min(r, gr, b);
+    const h = !d ? 0 : hi2 === r ? ((gr - b) / d + 6) % 6 : hi2 === gr ? (b - r) / d + 2 : (r - gr) / d + 4;
+    return { h: h * 60, s: hi2 ? d / hi2 : 0, v: hi2 };
+  }
+  const hexOf = ({ h, s, v }) => `#${[5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, '0'); }).join('')}`;
+  function mixer(now, set) {
+    const m = mixing;
+    const box = el('div', 'mix');
+    const dot = el('i');
+    const show = () => {
+      box.style.background = `linear-gradient(transparent, #000), linear-gradient(90deg, #fff, hsl(${m.h} 100% 50%))`;
+      dot.style.left = `${m.s * 100}%`; dot.style.top = `${(1 - m.v) * 100}%`; dot.style.background = hexOf(m);
+    };
+    const move = (e) => { const r = box.getBoundingClientRect(); m.s = clamp((e.clientX - r.left) / r.width, 0, 1); m.v = 1 - clamp((e.clientY - r.top) / r.height, 0, 1); show(); set(hexOf(m)); };
+    box.onpointerdown = (e) => { box.setPointerCapture(e.pointerId); box.onpointermove = move; move(e); };
+    box.onpointerup = box.onpointercancel = () => { box.onpointermove = null; commit(); };
+    box.append(dot);
+    const hue = el('input', 'hue', { type: 'range', min: 0, max: 359, step: 1 });
+    hue.value = m.h;
+    hue.setAttribute('aria-label', 'Tông màu');
+    // Đang là trắng, xám, đen thì đổi tông không thấy gì: tự chuyển sang màu tươi.
+    hue.oninput = () => { m.h = +hue.value; if (m.s < .05 || m.v < .05) { m.s = 1; m.v = 1; } show(); set(hexOf(m)); };
+    hue.onchange = commit;
+    show();
+    const line = el('div', 'mix-row');
+    line.append(hue, link('Bảng màu', () => { mixing = null; drawPanel(); }));
+    return [box, line];
+  }
+  function stopPick() { if (picking) { picking = null; dirty = true; $('toast').hidden = true; } }
+  /** Hút màu: đọc điểm ảnh dưới ngón tay và vẽ kính lúp phía trên. */
+  function drawPick() {
+    const q = picking;
+    const r = pxRatio();
+    const x = clamp(Math.round(q.x), 0, view.width - 1);
+    const y = clamp(Math.round(q.y), 0, view.height - 1);
+    const d = vctx.getImageData(x, y, 1, 1).data;
+    q.c = `#${[...d].slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+    const cy = y - 44 * r < 26 * r ? y + 44 * r : y - 44 * r;
+    vctx.save();
+    vctx.lineWidth = 2 * r;
+    vctx.strokeStyle = '#fff';
+    vctx.shadowColor = 'rgba(0,0,0,.7)'; vctx.shadowBlur = 3 * r;
+    vctx.beginPath(); vctx.arc(x, y, 6 * r, 0, 7); vctx.stroke();
+    vctx.lineWidth = 4 * r;
+    vctx.fillStyle = q.c;
+    vctx.beginPath(); vctx.arc(clamp(x, 26 * r, view.width - 26 * r), cy, 22 * r, 0, 7); vctx.fill(); vctx.stroke();
+    vctx.restore();
+  }
   const link = (name, fn) => el('button', 'link', { type: 'button', textContent: name, onclick: fn });
   const LABELS = [['Giảm giá sốc', '#e5383b'], ['Mới về', '#2e8b57'], ['Freeship toàn quốc', '#2f6fed'], ['Bán chạy nhất', '#ff8a3d'], ['Chỉ hôm nay', '#ffd23f'], ['Nhắn tin đặt hàng', '#8e5bd0'], ['Còn ít hàng', '#e5383b'], ['Hàng có sẵn', '#19a7a0']];
 
@@ -1670,9 +1825,9 @@
     } },
     font: { title: 'Kiểu chữ', build: () => { const l = find(sel); const r = chips(Render.FONTS, l.font, (id) => { l.font = id; commit(); Render.loadFonts(P).then(() => { dirty = true; }); });
       [...r.children].forEach((b, i) => { b.style.font = Render.fontCss(Render.FONTS[i].id, 16); });
-      return [r, chips([['outline', 'Viền'], ['box', 'Nền'], ['shadow', 'Đổ bóng'], ['neon', 'Phát sáng'], ['plain', 'Trơn']].map(([id, name]) => ({ id, name })), l.style, (id) => { l.style = id; commit(); })];
+      return [r, chips([['outline', 'Viền'], ['box', 'Nền'], ['shadow', 'Đổ bóng'], ['neon', 'Phát sáng'], ['plain', 'Trơn']].map(([id, name]) => ({ id, name })), l.fx ? '' : l.style, (id) => { const k = l.fx; if (k) { l.color = k.box?.c || (l.color === '#ffffff' && k.glow?.c) || l.color; delete l.fx; } l.style = id; commit(); })];
     } },
-    color: { title: 'Màu', build: () => { const l = find(sel); return [palette(l.color, (c) => { l.color = c; })]; } },
+    color: { title: 'Màu', build: colorPanel },
     anim: { title: 'Hiệu ứng xuất hiện', build: () => { const l = find(sel); return [chips([['none', 'Không'], ['fade', 'Hiện dần'], ['up', 'Trượt lên'], ['zoom', 'Bật ra'], ['pulse', 'Nhịp đập'], ...(l.type === 'text' ? [['type', 'Đánh máy']] : [])].map(([id, name]) => ({ id, name })), l.anim, (id) => { l.anim = id; commit(); })]; } },
     align: { title: 'Căn chỉnh', build: () => { const l = find(sel);
       const put = (ax, side) => () => {
@@ -1695,7 +1850,7 @@
   };
   function openPanel(p) { pause(); closeOrder(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
   function drawPanel() { if (ty) { drawTyper(); return; } if (panel) { $('panelTitle').textContent = panel.title; $('panelHead').replaceChildren(...[panel.head?.()].filter(Boolean)); $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
-  function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
+  function closePanel() { stopPick(); mixing = null; if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
 
   /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
   const APK = window.AndroidBridge || null;
@@ -1964,7 +2119,7 @@
     if (e.key === 'Escape' && ord.open) closeOrder(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
   });
   /** Nút Quay lại của Android (khi đóng gói APK). */
-  window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ty) { endText(true); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
+  window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (picking) { stopPick(); return true; } if (ty) { endText(true); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
   let installEvt = null;

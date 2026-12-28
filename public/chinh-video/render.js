@@ -178,6 +178,27 @@ const Render = (() => {
   const contrast = (hex) => (luma(hex) > .55 ? '#141a16' : '#ffffff');
 
   /** Khung bao của lớp chữ/ảnh (tọa độ khung hình), dùng cho vẽ và chạm chọn. */
+  /* Màu chữ: '#rrggbb', hoặc chuyển sắc 'g:#a,#b…' (trên xuống dưới). */
+  const stops = (c) => c.slice(2).split(',');
+  const base = (c) => (c.startsWith('g:') ? stops(c)[0] : c);
+  function paint(ctx, c, y0, y1) {
+    if (!c.startsWith('g:')) return c;
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    stops(c).forEach((x, i, a) => g.addColorStop(i / (a.length - 1), x));
+    return g;
+  }
+  /** Các lớp màu của chữ. Chữ chưa chỉnh từng lớp (l.fx) thì suy ra từ kiểu có sẵn. */
+  function lookOf(l) {
+    if (l.fx) return { fill: l.color, stroke: null, shadow: null, glow: null, box: null, ...l.fx };
+    const c = l.color;
+    const k = { fill: c, stroke: null, shadow: null, glow: null, box: null };
+    if (l.style === 'outline') k.stroke = { c: contrast(base(c)), v: .34 };
+    if (l.style === 'box') { k.box = { c, v: 1 }; k.fill = contrast(base(c)); }
+    if (l.style === 'shadow') k.shadow = { c: '#000000', v: .4 };
+    if (l.style === 'neon') { k.glow = { c: base(c), v: .5 }; k.fill = '#ffffff'; }
+    return k;
+  }
+
   function layerBox(ctx, W, H, l, media) {
     const cx = l.x * W;
     const cy = l.y * H;
@@ -189,11 +210,12 @@ const Render = (() => {
     }
     const px = Math.max(4, l.size * base);
     ctx.font = fontCss(l.font, px);
-    const lines = wrap(ctx, l.text, W * .9);
+    const lines = l.nw ? l.text.split('\n') : wrap(ctx, l.text, W * .9); // nw: chỉ xuống dòng khi người dùng xuống dòng
+    const boxed = lookOf(l).box;
     const lh = px * 1.28;
-    const pad = l.style === 'box' ? px * .36 : px * .12;
+    const pad = boxed ? px * .36 : px * .12;
     const w = Math.max(px * .5, ...lines.map((s) => ctx.measureText(s).width)) + pad * 2;
-    return { cx, cy, w, h: lines.length * lh + pad * (l.style === 'box' ? .8 : 0), rot: l.rot, px, lines, lh };
+    return { cx, cy, w, h: lines.length * lh + pad * (boxed ? .8 : 0), rot: l.rot, px, lines, lh };
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -223,6 +245,20 @@ const Render = (() => {
       const n = b.lines.reduce((s, x) => s + [...x].length, 0);
       chars = Math.ceil(n * clamp((t - l.start) / Math.min(dur * .6, n * .06), 0, 1));
     }
+    // Chữ mờ một phần: vẽ đủ các lớp màu lên tấm riêng rồi mới làm mờ cả tấm, để viền không lộ qua ruột chữ.
+    if (l.type !== 'image' && alpha > 0 && alpha < 1 && ctx.canvas) {
+      const cv = drawLayer.cv ||= document.createElement('canvas');
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const c = cv.getContext('2d');
+      c.clearRect(0, 0, W, H);
+      paintLayer(c, l, b, 1, dy, sc, chars, media);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(cv, 0, 0);
+      ctx.restore();
+    } else if (alpha > 0) paintLayer(ctx, l, b, alpha, dy, sc, chars, media);
+  }
+  function paintLayer(ctx, l, b, alpha, dy, sc, chars, media) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(b.cx, b.cy + dy);
@@ -232,34 +268,44 @@ const Render = (() => {
       const m = media.get(l.media);
       if (m && m.img) ctx.drawImage(m.img, -b.w / 2, -b.h / 2, b.w, b.h);
     } else {
-      ctx.font = fontCss(l.font, b.px);
+      const k = lookOf(l);
+      const { px } = b;
+      if (k.box) {
+        ctx.save();
+        ctx.globalAlpha *= k.box.v;
+        ctx.fillStyle = paint(ctx, k.box.c, -b.h / 2, b.h / 2);
+        roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, Math.min(px * .28, b.h / 2));
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.font = fontCss(l.font, px);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      let fill = l.color;
-      if (l.style === 'box') {
-        ctx.fillStyle = l.color;
-        roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, Math.min(b.px * .28, b.h / 2));
-        ctx.fill();
-        fill = contrast(l.color);
-      }
-      b.lines.forEach((line, i) => {
+      const rows = b.lines.map((line, i) => {
         const full = [...line];
         const s = chars >= full.length ? line : full.slice(0, Math.max(0, chars)).join('');
         chars -= full.length;
-        const x = -ctx.measureText(line).width / 2;
-        const y = (i - (b.lines.length - 1) / 2) * b.lh + b.px * .04;
-        if (l.style === 'outline') {
-          ctx.strokeStyle = contrast(l.color);
-          ctx.lineWidth = b.px * .17;
-          ctx.strokeText(s, x, y);
-        }
-        if (l.style === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,.75)'; ctx.shadowBlur = b.px * .16; ctx.shadowOffsetY = b.px * .05; }
-        if (l.style === 'neon') { ctx.shadowColor = l.color; ctx.shadowBlur = b.px * .5; ctx.fillStyle = '#fff'; ctx.fillText(s, x, y); }
-        ctx.fillStyle = l.style === 'neon' ? '#fff' : fill;
-        ctx.fillText(s, x, y);
-        ctx.shadowColor = 'transparent';
+        return { s, x: -ctx.measureText(line).width / 2, y: (i - (b.lines.length - 1) / 2) * b.lh + px * .04 };
       });
+      const stroke = k.stroke && k.stroke.v > 0;
+      if (stroke) { ctx.strokeStyle = base(k.stroke.c); ctx.lineWidth = px * k.stroke.v * .5; }
+      const fill = () => { for (const r of rows) { ctx.fillStyle = paint(ctx, k.fill, r.y - px * .5, r.y + px * .5); ctx.fillText(r.s, r.x, r.y); } };
+      const body = () => { if (stroke) for (const r of rows) ctx.strokeText(r.s, r.x, r.y); else fill(); };
+      if (k.shadow && k.shadow.v > 0) {
+        ctx.save();
+        ctx.shadowColor = `${base(k.shadow.c)}bf`; ctx.shadowBlur = px * .16; ctx.shadowOffsetY = px * .125 * k.shadow.v;
+        body();
+        ctx.restore();
+      }
+      if (k.glow && k.glow.v > 0) {
+        ctx.save();
+        ctx.shadowColor = base(k.glow.c); ctx.shadowBlur = px * k.glow.v;
+        body(); body();
+        ctx.restore();
+      }
+      if (stroke) body();
+      fill();
     }
     ctx.restore();
   }
@@ -344,5 +390,5 @@ const Render = (() => {
     return { drawFrame };
   }
 
-  return { FONTS, FILTERS, RATIOS, POSE, EASES, pose, posed, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
+  return { FONTS, FILTERS, RATIOS, POSE, EASES, pose, posed, lookOf, drawLayer, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
 })();
