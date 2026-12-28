@@ -101,10 +101,36 @@
     wmEnabled = on;
     $('#wmOn').checked = on;
     const b = $('#btnWM'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    draw();
+    draw(); refreshSaved();
     if (say) toast(on ? 'Đã bật dấu chìm mocnhienads' : 'Đã tắt dấu chìm · ảnh lưu ra không có dấu');
   }
-  $('#btnWM').addEventListener('click', () => setWM(!wmEnabled, true));
+  /* Muốn tắt dấu chìm: phải ghé mocnhienads.com trước (mở tab/trình duyệt mới, ảnh đang chỉnh vẫn giữ nguyên).
+     Quay lại app thì dấu chìm mới được tắt. */
+  const WM_SITE = 'https://mocnhienads.com/';
+  let wmPending = false, wmLeftAt = 0;
+  function openSite() {
+    if (window.AndroidBridge && window.AndroidBridge.openUrl) return window.AndroidBridge.openUrl(WM_SITE) === 'ok';
+    const w = window.open(WM_SITE, '_blank');
+    return !!w;
+  }
+  function askTurnOff() {
+    if (!wmEnabled) return;
+    wmPending = true; wmLeftAt = Date.now();
+    toast('Đang mở mocnhienads.com · quay lại app để tắt dấu chìm', 4000);
+    if (!openSite()) { // trình duyệt chặn cửa sổ mới: mở ngay trong trang hiện tại sẽ mất ảnh nên chỉ báo
+      wmPending = false;
+      toast('Trình duyệt đã chặn mở mocnhienads.com. Hãy cho phép cửa sổ bật lên rồi bấm lại.', 6000);
+    }
+  }
+  function backFromSite() {
+    if (!wmPending || document.visibilityState !== 'visible') return;
+    if (Date.now() - wmLeftAt < 1500) return; // chưa thật sự rời app
+    wmPending = false;
+    setWM(false, true);
+  }
+  document.addEventListener('visibilitychange', backFromSite);
+  window.addEventListener('focus', backFromSite);
+  $('#btnWM').addEventListener('click', () => { if (wmEnabled) askTurnOff(); else setWM(true, true); });
   if (document.fonts) document.fonts.load('800 20px "Be Vietnam Pro"').then(() => draw()).catch(() => {});
 
   let drawQueued = false;
@@ -1401,7 +1427,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.3';
+  const APP_VER = '3.4';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -2007,11 +2033,15 @@
     return new Promise((r) => src.toBlob(r, 'image/jpeg', 0.92));
   }
   wmBox.addEventListener('change', async () => {
-    setWM(wmBox.checked);
-    if (!saved || !S.base) return;
+    if (wmBox.checked) setWM(true);
+    else { wmBox.checked = true; askTurnOff(); }
+  });
+  // Dấu chìm đổi trạng thái khi bảng Lưu ảnh đang mở: làm lại ảnh lưu cho khớp
+  async function refreshSaved() {
+    if (!saved || !S.base || !dlg.open) return;
     const blob = await buildBlob();
     if (blob) { saved = { ...saved, blob, file: new File([blob], saved.name, { type: 'image/jpeg' }) }; showInfo(); }
-  });
+  }
   const showInfo = () => {
     const kb = saved.blob.size / 1024, size = kb < 1024 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`;
     $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${size} · JPG`;

@@ -229,5 +229,19 @@ public class MainActivity extends Activity {
                 return String.valueOf(e.getMessage());
             }
         }
+
+        /** Mở link trong trình duyệt của máy (dùng cho nút tắt dấu chìm). */
+        @JavascriptInterface
+        public String openUrl(String url) {
+            if (url == null || !url.startsWith("https://")) return "bad";
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return "ok";
+            } catch (Exception e) {
+                return String.valueOf(e.getMessage());
+            }
+        }
     }
 }
