@@ -19,7 +19,7 @@
 </head>
 <body>
   <header class="top">
-    <button id="btnNew" class="top-new" type="button"><span class="ic"></span>Dự án mới</button>
+    <button id="btnHome" class="top-new" type="button"><span class="ic"></span>Bản nháp</button>
     <button id="btnExport" class="btn-primary" type="button">Xuất video</button>
   </header>
 
@@ -32,6 +32,12 @@
       <button id="btnPick" class="btn-primary big" type="button">Chọn video hoặc ảnh</button>
       <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
       <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari, chọn <strong>Thêm vào MH chính</strong> để dùng như app.</p>
+      <section id="drafts" aria-label="Bản nháp" hidden>
+        <div class="drafts-head"><h2 id="dCount"></h2><button id="dPick" class="btn-ghost" type="button">Chọn</button></div>
+        <div id="dGrid"></div>
+        <p id="dSize" class="tip"></p>
+        <button id="dDel" class="btn-primary" type="button" hidden></button>
+      </section>
     </div>
     <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang mở…</span></div>
     <div id="toast" role="status" hidden></div>
@@ -101,11 +107,21 @@
     </form>
   </dialog>
 
-  <dialog id="dlgNew">
+  <dialog id="dlgDraft">
     <form method="dialog">
-      <h2>Tạo dự án mới?</h2>
-      <p>Dự án đang làm sẽ bị xóa khỏi app. Video gốc trong máy vẫn còn nguyên.</p>
-      <div class="dlg-row"><button class="btn-ghost" value="cancel">Giữ lại</button><button class="btn-primary" value="ok">Tạo mới</button></div>
+      <h2>Bản nháp</h2>
+      <label for="draftName">Tên</label>
+      <input id="draftName" type="text" maxlength="60" autocomplete="off">
+      <div class="dlg-row"><button class="btn-primary" value="ok">Lưu tên</button></div>
+      <div class="dlg-row"><button class="btn-ghost" value="copy">Nhân bản</button><button class="btn-ghost danger" value="del">Xóa</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlgDel">
+    <form method="dialog">
+      <h2 id="delText"></h2>
+      <p>Xóa rồi không lấy lại được. Video gốc và video đã xuất trong máy vẫn còn nguyên.</p>
+      <div class="dlg-row"><button class="btn-ghost" value="cancel">Giữ lại</button><button class="btn-primary" value="ok">Xóa</button></div>
     </form>
   </dialog>
 
@@ -136,6 +152,7 @@
       <h2>Video đã xong</h2>
       <video id="exVideo" controls playsinline></video>
       <p id="exResult" class="tip"></p>
+      <p class="tip">Bản nháp vẫn được giữ. Nếu phát hiện lỗi sau khi đăng, mở lại từ trang đầu để sửa rồi xuất lại.</p>
       <div class="dlg-row wrap">
         <button id="exShare" class="btn-primary" type="button" hidden>Lưu vào Ảnh / Chia sẻ</button>
         <a id="exSave" class="btn-primary" download>Tải về máy</a>

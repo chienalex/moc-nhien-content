@@ -214,7 +214,7 @@ App dựng video chạy ngay trên trình duyệt điện thoại và máy tính
 | Nhạc, lồng tiếng | Thêm nhiều file (ghép được file từ trang *Giọng đọc AI*) · Vào từ từ, nhỏ dần cuối |
 | Xuất | MP4 (H.264 + AAC) 480p/720p/1080p, 24/30/60 khung hình/giây, không dán logo app |
 
-Khác: hoàn tác/làm lại, tự lưu nháp dự án đang làm (IndexedDB).
+Khác: hoàn tác/làm lại, mỗi dự án tự lưu thành một bản nháp (IndexedDB) để mở lại, sửa và xuất lại; có đổi tên, nhân bản, xóa.
 Trình duyệt: Chrome/Edge mới, Safari iOS 16.4 trở lên.
 
 **File:** `public/chinh-video/` — `render.js` (dựng khung hình, dùng chung cho xem trước và xuất), `export.js` (đọc, trộn tiếng, nén video),

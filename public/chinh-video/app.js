@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -18,7 +18,7 @@
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
   for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', orderBack: 'back', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
 
-  document.querySelector('#btnNew .ic').innerHTML = svg('file');
+  document.querySelector('#btnHome .ic').innerHTML = svg('back');
 
   const el = (tag, cls, props) => { const e = document.createElement(tag); if (cls) e.className = cls; return Object.assign(e, props); };
   const fmt = (t) => { const x = Math.floor(t * 10 + 1e-6); return `${Math.floor(x / 600)}:${String(Math.floor(x / 10) % 60).padStart(2, '0')},${x % 10}`; };
@@ -29,6 +29,7 @@
   const media = new Map();
   const blank = () => ({ v: 1, ratio: '9:16', bg: { type: 'blur', color: '#000000' }, clips: [], layers: [], audio: [] });
   let P = blank();
+  let doc = null; // bản nháp đang mở: {id, name, t, exported, s, dur, files, cover}
   let lay = Render.layout(P);
   let T = 0;
   let playing = false;
@@ -63,6 +64,8 @@
     const s = JSON.stringify(P);
     if (s !== hist[hi]) {
       hist = hist.slice(Math.max(0, hi - 60), hi + 1);
+      // Bước đầu tiên là lúc đã có video, để hoàn tác không làm dự án trống trơn.
+      if (hist.length === 1 && !JSON.parse(hist[0]).clips.length) hist = [];
       hist.push(s);
       hi = hist.length - 1;
       Draft.save(s);
@@ -103,26 +106,70 @@
         t.onerror = t.onabort = () => fail(t.error);
       });
     },
-    save(s) { this.tx('kv', 'readwrite', (o) => o.put(s, 'project')).catch(() => {}); },
+    all() { return this.tx('kv', 'readonly', (o) => o.getAll(IDBKeyRange.bound('p:', 'p:\uffff'))); },
+    /** Lưu nội dung dự án đang mở. Mỗi dự án là một bản nháp riêng, giữ tới khi người dùng xóa. */
+    save(s) {
+      if (!P.clips.length) return;
+      doc ||= { id: uid(), name: '', exported: 0 };
+      doc.s = s;
+      doc.t = Date.now();
+      this.put();
+    },
+    put() {
+      if (!doc?.s) return;
+      const files = {};
+      for (const x of [...P.clips, ...P.layers, ...P.audio]) if (x.media) files[x.media] = media.get(x.media)?.blob.size || 0;
+      Object.assign(doc, { files, dur: Render.layout(P).total, cover: media.get(P.clips[0]?.media)?.cover || doc.cover });
+      const rec = { ...doc };
+      this.track(this.tx('kv', 'readwrite', (o) => { o.put(rec.id, 'cur'); return o.put(rec, `p:${rec.id}`); })
+        .catch(() => toast('Không lưu được bản nháp: bộ nhớ máy gần đầy.', 5000)));
+    },
+    pending: new Set(),
+    track(job) { this.pending.add(job); job.finally(() => this.pending.delete(job)); return job; },
     putMedia(m) {
-      return this.tx('media', 'readwrite', (o) => o.put({ blob: m.blob, kind: m.kind, name: m.name }, m.id))
-        .catch(() => { toast('Bộ nhớ máy gần đầy: dự án này sẽ không được lưu nháp khi đóng app.', 5000); });
+      return this.track(this.tx('media', 'readwrite', (o) => o.put({ blob: m.blob, kind: m.kind, name: m.name }, m.id))
+        .catch(() => { toast(`Bộ nhớ máy gần đầy: ${m.name} chưa được lưu vào bản nháp.`, 6000); }));
     },
-    async load() {
-      const s = await this.tx('kv', 'readonly', (o) => o.get('project'));
-      const keys = await this.tx('media', 'readonly', (o) => o.getAllKeys());
-      const p = s && JSON.parse(s);
-      const used = new Set(p ? [...p.clips, ...p.layers, ...p.audio].map((x) => x.media).filter(Boolean) : []);
-      for (const k of keys) if (!used.has(k)) this.tx('media', 'readwrite', (o) => o.delete(k)).catch(() => {});
-      if (!p || !p.clips.length) return null;
-      for (const id of used) {
-        const r = await this.tx('media', 'readonly', (o) => o.get(id));
-        if (!r) return null;
-        media.set(id, await probe(r.blob, r.kind, r.name, id));
+    /** Đọc một bản nháp. Trả về {rec, p, lost}; lost là số file không còn trong máy. */
+    async read(id) {
+      const rec = await this.tx('kv', 'readonly', (o) => o.get(`p:${id}`));
+      if (!rec) return null;
+      const p = JSON.parse(rec.s);
+      const lost = new Set();
+      const got = [];
+      for (const k of new Set([...p.clips, ...p.layers, ...p.audio].map((x) => x.media).filter(Boolean))) {
+        const r = await this.tx('media', 'readonly', (o) => o.get(k));
+        if (r) got.push(await probe(r.blob, r.kind, r.name, k)); else lost.add(k);
       }
-      return p;
+      for (const m of got) media.set(m.id, m);
+      for (const key of ['clips', 'layers', 'audio']) p[key] = p[key].filter((x) => !lost.has(x.media));
+      return { rec, p, lost: lost.size };
     },
-    async clear() { for (const s of ['kv', 'media']) await this.tx(s, 'readwrite', (o) => o.clear()).catch(() => {}); },
+    /** Bỏ các file không còn bản nháp nào dùng, trừ file của dự án đang mở. */
+    async sweep() {
+      const db = await this.open();
+      await new Promise((ok, fail) => {
+        const t = db.transaction(['kv', 'media'], 'readwrite');
+        t.oncomplete = ok;
+        t.onerror = t.onabort = () => fail(t.error);
+        const store = t.objectStore('media');
+        t.objectStore('kv').getAll(IDBKeyRange.bound('p:', 'p:\uffff')).onsuccess = (e) => {
+          const used = new Set(e.target.result.flatMap((r) => { const p = JSON.parse(r.s); return [...p.clips, ...p.layers, ...p.audio].map((x) => x.media); }));
+          store.getAllKeys().onsuccess = (k) => { for (const id of k.target.result) if (!used.has(id) && !media.has(id)) store.delete(id); };
+        };
+      });
+    },
+    /** Bản 1.5 trở về trước chỉ có một dự án, nằm ở khóa "project". */
+    async migrate() {
+      const s = await this.tx('kv', 'readonly', (o) => o.get('project'));
+      if (!s) return;
+      const p = JSON.parse(s);
+      const id = uid();
+      await this.tx('kv', 'readwrite', (o) => {
+        if (p.clips.length) { o.put({ id, name: '', exported: 0, s, t: Date.now(), dur: Render.layout(p).total, files: {} }, `p:${id}`); o.put(id, 'cur'); }
+        o.delete('project');
+      });
+    },
   };
 
   /* ---------- Nhập file ---------- */
@@ -166,6 +213,7 @@
         cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
         Object.assign(m, { img: cv, w: cv.width, h: cv.height, dur: Infinity });
         m.thumbs = [thumbOf(cv, cv.width, cv.height)];
+        m.cover = coverOf(cv, cv.width, cv.height);
       } else {
         const r = await mediaMeta(kind === 'audio' ? 'audio' : 'video', url);
         if (kind === 'video' && !r.w) throw new Error('no-video');
@@ -182,6 +230,12 @@
     cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
     return { url: cv.toDataURL('image/jpeg', .7), w: cv.width / 2 };
   }
+  function coverOf(src, w, h) {
+    const k = Math.min(1, 400 / Math.min(w, h));
+    const cv = el('canvas', '', { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) });
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', .75);
+  }
   let thumbQueue = Promise.resolve();
   async function makeThumbs(m) {
     const v = el('video', '', { muted: true, playsInline: true, preload: 'auto', src: m.url });
@@ -195,6 +249,7 @@
       v.currentTime = Math.min(m.dur - .05, (i + .5) * m.step);
       await p;
       m.thumbs[i] = thumbOf(v, m.w, m.h);
+      if (!i) { m.cover = coverOf(v, m.w, m.h); if (media.get(P.clips[0]?.media) === m) Draft.put(); }
       if (i % 6 === 0 || i === n - 1) drawTimeline();
     }
     v.removeAttribute('src');
@@ -265,8 +320,10 @@
   }
   async function addLogo(f) {
     if (!f) return;
+    const c = doc;
     try {
       const m = await probe(f, 'image', f.name);
+      if (doc !== c) return URL.revokeObjectURL(m.url);
       media.set(m.id, m);
       Draft.putMedia(m);
       addLayer({ type: 'image', media: m.id, size: .3, x: .8, y: .1, start: 0, end: lay.total });
@@ -1388,6 +1445,7 @@
       if (APK) $('exShare').textContent = 'Chia sẻ';
       $('exShare').hidden = !APK && !(navigator.canShare && navigator.canShare({ files: [result.file] }));
       exView('exDone');
+      if (doc) { doc.exported = Date.now(); Draft.put(); }
     } catch (e) {
       if (e.canceled) exView('exSetup');
       else { console.error(e); $('exErr').textContent = e.message || 'Có lỗi khi xuất video.'; exView('exFail'); }
@@ -1401,7 +1459,7 @@
 
   /* ---------- Nút bấm chung ---------- */
   const browse = () => $('fileMedia').click();
-  const pickMedia = () => { pause(); if (Gallery.available) Gallery.open({ first: !P.clips.length, pick: browse, browse }); else browse(); };
+  const pickMedia = () => { if (!$('busy').hidden) return; pause(); if (Gallery.available) Gallery.open({ first: !P.clips.length, pick: browse, browse }); else browse(); };
   $('btnPick').onclick = $('btnAdd').onclick = pickMedia;
   for (const [id, fn] of [['fileMedia', (f) => addMedia(f)], ['fileAudio', (f) => addAudio(f[0])], ['fileLogo', (f) => addLogo(f[0])]]) $(id).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; fn(f); };
   $('btnPlay').onclick = () => (playing ? pause() : play());
@@ -1414,17 +1472,121 @@
   const zoom = (k) => { pps = clamp(pps * k, 6, 300); drawTimeline(); tl.scrollLeft = T * pps; dirty = true; };
   $('btnZoomIn').onclick = () => zoom(1.5);
   $('btnZoomOut').onclick = () => zoom(1 / 1.5);
-  $('btnNew').onclick = async () => {
-    pause();
-    if (!await ask($('dlgNew'))) return;
+
+  /* ---------- Trang đầu: các bản nháp ---------- */
+  function reset(p = blank()) {
     for (const s of slots) { s.v.removeAttribute('src'); s.v.load(); s.clip = s.media = null; }
-    P = blank(); T = 0; sel = null; hist = [JSON.stringify(P)]; hi = 0;
+    P = p; T = 0; sel = null; hist = [JSON.stringify(P)]; hi = 0;
     syncTunes();
+  }
+  async function goHome() {
+    if (!$('busy').hidden) return;
+    pause(); closePanel(); closeOrder(); full(false);
+    busy('Đang lưu bản nháp…');
+    await Promise.all([...Draft.pending]);
+    reset();
     for (const m of media.values()) URL.revokeObjectURL(m.url);
     media.clear();
-    await Draft.clear();
-    closePanel(); changed(); refresh();
+    doc = null;
+    changed(); refresh();
+    await Draft.tx('kv', 'readwrite', (o) => o.delete('cur')).catch(() => {});
+    await Home.show();
+    busy(null);
+    toast('Bản nháp đã được lưu.');
+    Draft.sweep().catch(() => {});
+  }
+  async function openDraft(id, msg) {
+    busy('Đang mở bản nháp…');
+    try {
+      const d = await Draft.read(id);
+      if (d?.lost && !d.p.clips.length) { busy(null); toast('Video của bản nháp này không còn trong app nên không mở được.', 5000); return false; }
+      if (!d || !d.p.clips.length) throw new Error('empty');
+      reset(d.p);
+      doc = d.rec;
+      changed(); refresh();
+      Draft.tx('kv', 'readwrite', (o) => o.put(id, 'cur')).catch(() => {});
+      Render.loadFonts(P).then(() => { dirty = true; });
+      if (d.lost) toast(`Có ${d.lost} file không còn trong máy nên đã được bỏ ra khỏi dự án.`, 6000); else if (msg) toast(msg);
+    } catch (e) { console.warn(e); toast('Chưa mở được bản nháp này. Bản nháp vẫn còn, hãy thử lại.', 5000); }
+    busy(null);
+    return P.clips.length > 0;
+  }
+  const mb = (n) => (n >= 1e9 ? `${dec(n / 1e9, 1)} GB` : n >= 1e7 ? `${Math.round(n / 1e6)} MB` : `${dec(n / 1e6, 1)} MB`);
+  const two = (n) => String(n).padStart(2, '0');
+  const Home = {
+    list: [], picking: false, chosen: new Set(),
+    async show() {
+      try { this.list = (await Draft.all()).sort((a, b) => b.t - a.t); } catch (e) { this.list = []; }
+      this.picking = false;
+      this.chosen.clear();
+      this.draw();
+    },
+    pick(on) { this.picking = on; this.chosen.clear(); this.draw(); },
+    label(r) { const d = new Date(r.t); return r.name || `Ngày ${two(d.getDate())}/${two(d.getMonth() + 1)}, ${two(d.getHours())}:${two(d.getMinutes())}`; },
+    draw() {
+      const n = this.list.length;
+      $('empty').classList.toggle('home', n > 0);
+      $('drafts').hidden = !n;
+      $('btnPick').textContent = n ? 'Dự án mới' : 'Chọn video hoặc ảnh';
+      $('dCount').textContent = `${n} bản nháp`;
+      $('dPick').textContent = this.picking ? 'Thôi' : 'Chọn';
+      $('dDel').hidden = !this.picking;
+      $('dDel').disabled = !this.chosen.size;
+      $('dDel').textContent = this.chosen.size ? `Xóa ${this.chosen.size} bản nháp` : 'Chạm vào bản nháp cần xóa';
+      const files = Object.assign({}, ...this.list.map((r) => r.files));
+      $('dSize').textContent = `Các bản nháp đang chiếm ${mb(Object.values(files).reduce((a, b) => a + b, 0))} trong app. Gỡ app sẽ mất bản nháp.`;
+      $('dGrid').replaceChildren(...this.list.map((r) => {
+        const d = new Date(r.t);
+        const box = el('div', `draft${this.chosen.has(r.id) ? ' on' : ''}`);
+        const b = el('button', 'draft-open', { type: 'button' });
+        const pic = el('span', 'draft-pic');
+        if (r.cover) pic.append(el('img', '', { src: r.cover, alt: '' })); else pic.innerHTML = svg('image');
+        pic.append(el('small', '', { textContent: fmt(r.dur).split(',')[0] }));
+        if (r.exported) pic.append(el('em', '', { textContent: r.t > r.exported ? 'Đã sửa, chưa xuất lại' : 'Đã xuất' }));
+        const size = Object.values(r.files).reduce((x, y) => x + y, 0);
+        b.append(pic, el('strong', '', { textContent: this.label(r) }), el('span', 'draft-info', { textContent: `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}${size ? `, ${mb(size)}` : ''}` }));
+        if (this.picking) b.setAttribute('aria-pressed', this.chosen.has(r.id));
+        b.onclick = () => {
+          if (!this.picking) return openDraft(r.id);
+          if (!this.chosen.delete(r.id)) this.chosen.add(r.id);
+          return this.draw();
+        };
+        box.append(b);
+        if (!this.picking) {
+          const more = el('button', 'draft-more', { type: 'button', innerHTML: svg('more') });
+          more.setAttribute('aria-label', `Tùy chọn cho ${this.label(r)}`);
+          more.onclick = () => this.menu(r);
+          box.append(more);
+        }
+        return box;
+      }));
+    },
+    async menu(r) {
+      const dlg = $('dlgDraft');
+      $('draftName').value = r.name;
+      $('draftName').placeholder = this.label(r);
+      await ask(dlg);
+      const name = $('draftName').value.trim();
+      const put = (x) => Draft.tx('kv', 'readwrite', (o) => o.put(x, `p:${x.id}`));
+      try {
+        if (dlg.returnValue === 'ok') await put({ ...r, name });
+        else if (dlg.returnValue === 'copy') { await put({ ...r, id: uid(), name: `${this.label(r)} (bản sao)`, t: Date.now(), exported: 0 }); toast('Đã nhân bản.'); } else if (dlg.returnValue === 'del') return this.remove([r.id]);
+        else return undefined;
+      } catch (e) { toast('Không lưu được: bộ nhớ máy gần đầy.', 5000); }
+      return this.show();
+    },
+    async remove(ids) {
+      $('delText').textContent = ids.length > 1 ? `Xóa ${ids.length} bản nháp?` : 'Xóa bản nháp này?';
+      if (!await ask($('dlgDel'))) return;
+      await Draft.tx('kv', 'readwrite', (o) => { for (const id of ids) o.delete(`p:${id}`); }).catch(() => toast('Chưa xóa được, hãy thử lại.'));
+      await this.show();
+      Draft.sweep().catch(() => {});
+    },
   };
+  $('btnHome').onclick = goHome;
+  $('dPick').onclick = () => Home.pick(!Home.picking);
+  $('dDel').onclick = () => Home.remove([...Home.chosen]);
+
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   window.addEventListener('resize', () => { if (P.clips.length) refresh(); });
   window.addEventListener('dragover', (e) => e.preventDefault());
@@ -1435,7 +1597,7 @@
     if (e.key === 'Escape' && ord.open) closeOrder(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
   });
   /** Nút Quay lại của Android (khi đóng gói APK). */
-  window.__back = () => { const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } return false; };
+  window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
   let installEvt = null;
@@ -1450,8 +1612,12 @@
   (async () => {
     busy('Đang mở…');
     try {
-      const p = await Draft.load();
-      if (p && !P.clips.length) { P = p; hist = [JSON.stringify(P)]; hi = 0; changed(); refresh(); toast('Đã mở lại dự án đang làm dở.'); }
+      await Draft.migrate();
+      const id = await Draft.tx('kv', 'readonly', (o) => o.get('cur'));
+      await Home.show();
+      // App bị đóng giữa chừng: mở lại đúng dự án đang làm.
+      if (id && Home.list.some((r) => r.id === id)) await openDraft(id, 'Đã mở lại dự án đang làm dở.');
+      Draft.sweep().catch(() => {});
     } catch (e) { console.warn(e); }
     busy(null);
   })();
