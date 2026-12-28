@@ -1,4 +1,4 @@
-/* Chỉnh Sửa Ảnh (Mộc Nhiên): giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
+/* Mộc Photo (Mộc Nhiên): giao diện & công cụ. Mọi xử lý diễn ra trên máy, ảnh không gửi đi đâu. */
 'use strict';
 (function () {
   const IMG = self.IMG;
@@ -1433,7 +1433,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.6';
+  const APP_VER = '3.7';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];

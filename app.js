@@ -112,7 +112,7 @@ app.get('/giong-doc', (req, res) => {
 app.get(photoApp.slug, (req, res) => {
   res.render('pages/chinh-anh', {
     title: `App chỉnh sửa ảnh trên điện thoại miễn phí, chạy offline | ${site.name}`,
-    description: 'App Chỉnh Sửa Ảnh của Mộc Nhiên cho Android và trình duyệt: làm trắng da, xóa mụn, chỉnh dáng tự động, chèn chữ và logo, ghép ảnh. Miễn phí, chạy offline, ảnh không rời khỏi máy.',
+    description: 'App Mộc Photo của Mộc Nhiên cho Android và trình duyệt: làm trắng da, xóa mụn, chỉnh dáng tự động, chèn chữ và logo, ghép ảnh. Miễn phí, chạy offline, ảnh không rời khỏi máy.',
     canonical: site.url.replace(/\/$/, '') + photoApp.slug,
     apk: photoApp.latestApk(),
     apkUrl: photoApp.apkUrl,

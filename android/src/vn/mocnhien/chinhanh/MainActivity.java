@@ -29,7 +29,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.io.OutputStream;
 
-/** Vỏ Android cho app Chỉnh Sửa Ảnh: hiển thị bản web trong máy (assets/www), không dùng Internet. */
+/** Vỏ Android cho app Mộc Photo: hiển thị bản web trong máy (assets/www), không dùng Internet. */
 public class MainActivity extends Activity {
     /** Địa chỉ nội bộ: mọi yêu cầu tới đây được trả lời bằng file trong assets, không đi ra Internet. */
     private static final String HOST = "appassets.androidplatform.net";
