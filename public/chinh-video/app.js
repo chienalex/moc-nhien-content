@@ -1891,12 +1891,33 @@
   let result = null;
   function exInfo() {
     const { w, h } = Render.frameSize(P.ratio, radio('short'));
-    const mb = lay.total * (w * h * radio('fps') * (radio('short') >= 1080 ? .13 : .16) + 160000) / 8e6;
+    const mb = lay.total * (Exporter.rate(w, h, radio('fps')) + 160000) / 8e6;
     $('exInfo').textContent = `${w} × ${h}, dài ${fmt(lay.total)}, tối đa khoảng ${mb < 10 ? dec(mb, 1) : Math.round(mb)} MB`;
+    // Nói thật khi chọn cỡ lớn hơn video gốc: file nặng hơn chứ không nét hơn.
+    const src = Math.max(...P.clips.map((c) => { const m = media.get(c.media); return m.kind === 'image' ? 1e4 : Math.min(m.w, m.h); }));
+    const name = radio('short') >= 2160 ? '4K' : '2K';
+    const note = radio('short') <= 1080 ? '' : src < radio('short') * .9 ? `Video gốc chỉ ${src}p nên bản ${name} nặng hơn mà hình không nét thêm, riêng chữ và logo sẽ sắc hơn.` : `Bản ${name} xuất lâu hơn 1080p nhiều. Nên cắm sạc và để máy thoáng.`;
+    $('exNote').textContent = note;
+    $('exNote').hidden = !note;
   }
   function freeResult() { if (result) { $('exVideo').removeAttribute('src'); $('exVideo').load(); URL.revokeObjectURL(result.url); result = null; } }
-  $('btnExport').onclick = () => { pause(); closePanel(); exView('exSetup'); exInfo(); dlg.showModal(); };
-  dlg.addEventListener('change', exInfo);
+  /** Khóa cỡ 2K, 4K nếu máy không nén được. */
+  async function exSizes() {
+    if (!Exporter.supported()) return;
+    const { ratio } = P;
+    const fps = radio('fps');
+    for (const short of [2160, 1440]) {
+      const { w, h } = Render.frameSize(ratio, short);
+      const how = await Exporter.plan(w, h, fps).catch(() => null);
+      if (ratio !== P.ratio || fps !== radio('fps')) return;
+      const i = dlg.querySelector(`input[name=short][value="${short}"]`);
+      i.disabled = !how?.mp4;
+      i.nextElementSibling.lastElementChild.textContent = i.disabled ? 'Máy không hỗ trợ' : short === 2160 ? 'Siêu nét' : 'Rất nét';
+      if (i.disabled && i.checked) { dlg.querySelector('input[name=short][value="1080"]').checked = true; exInfo(); }
+    }
+  }
+  $('btnExport').onclick = () => { pause(); closePanel(); exView('exSetup'); exInfo(); dlg.showModal(); exSizes(); };
+  dlg.addEventListener('change', (e) => { exInfo(); if (e.target.name === 'fps') exSizes(); });
   dlg.addEventListener('cancel', (e) => { if (abort) e.preventDefault(); });
   dlg.addEventListener('close', () => { freeResult(); dirty = true; });
   $('exClose').onclick = $('exBack').onclick = () => dlg.close();

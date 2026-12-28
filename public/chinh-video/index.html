@@ -141,8 +141,10 @@
   <dialog id="dlgExport">
     <div id="exSetup">
       <h2>Xuất video</h2>
-      <fieldset><legend>Độ nét</legend><div class="seg">
-        <label><input type="radio" name="short" value="1080" checked><span>1080p<small>Nét nhất</small></span></label>
+      <fieldset><legend>Độ nét</legend><div class="seg wrap">
+        <label><input type="radio" name="short" value="2160"><span>4K<small>Siêu nét</small></span></label>
+        <label><input type="radio" name="short" value="1440"><span>2K<small>Rất nét</small></span></label>
+        <label><input type="radio" name="short" value="1080" checked><span>1080p<small>Nên dùng</small></span></label>
         <label><input type="radio" name="short" value="720"><span>720p<small>Nhẹ, nhanh</small></span></label>
         <label><input type="radio" name="short" value="480"><span>480p<small>Gửi Zalo</small></span></label>
       </div></fieldset>
@@ -152,6 +154,7 @@
         <label><input type="radio" name="fps" value="60"><span>60</span></label>
       </div></fieldset>
       <p id="exInfo" class="tip"></p>
+      <p id="exNote" class="tip" hidden></p>
       <div class="dlg-row"><button id="exClose" class="btn-ghost" type="button">Đóng</button><button id="exStart" class="btn-primary" type="button">Bắt đầu xuất</button></div>
     </div>
     <div id="exRun" hidden>

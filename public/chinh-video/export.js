@@ -36,7 +36,24 @@ const Exporter = (() => {
   });
 
   async function openClip(m, times, maxSide) {
-    if (m.kind === 'image') return { next: async () => ({ img: m.img, w: m.w, h: m.h }), close() {} };
+    if (m.kind === 'image') {
+      let one = { img: m.img, w: m.w, h: m.h };
+      // Ảnh trong app được thu còn 2400 điểm cho nhẹ. Xuất 2K, 4K thì lấy lại ảnh gốc để nét hơn.
+      if (maxSide > 2500 && Math.max(m.w, m.h) >= 2399) {
+        try {
+          const img = new Image();
+          img.src = m.url;
+          await img.decode();
+          const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+          const big = document.createElement('canvas');
+          big.width = Math.round(img.naturalWidth * k);
+          big.height = Math.round(img.naturalHeight * k);
+          big.getContext('2d').drawImage(img, 0, 0, big.width, big.height);
+          one = { img: big, w: big.width, h: big.height };
+        } catch (e) { console.warn(e); }
+      }
+      return { next: async () => one, close() { if (one.img !== m.img) one.img.width = one.img.height = 1; } };
+    }
     const cv = document.createElement('canvas');
     const cx = cv.getContext('2d');
     const fit = (w, h) => {
@@ -225,40 +242,87 @@ const Exporter = (() => {
   }
 
   /* ---------- Xuất ---------- */
+  const rate = (w, h, fps) => Math.round(Math.min(80e6, w * h * fps * (Math.min(w, h) >= 1080 ? .13 : .16)));
+  /** Chọn cách nén máy làm được. Nhiều máy chỉ nén 4K khung ngang: khi đó video dọc được nén nằm ngang kèm nhãn xoay. */
+  async function plan(w, h, fps) {
+    const bitrate = rate(w, h, fps);
+    const can = (list, width, height) => Mediabunny.getFirstEncodableVideoCodec(list, { width, height, bitrate });
+    for (const list of [['avc'], ['hevc'], ['vp9', 'vp8']]) {
+      const mp4 = list[0] !== 'vp9';
+      let codec = await can(list, w, h);
+      if (codec) return { codec, bitrate, mp4, turn: false };
+      if (mp4 && h > w) { codec = await can(list, h, w); if (codec) return { codec, bitrate, mp4, turn: true }; }
+    }
+    return null;
+  }
+  /** Gom file xuất thành từng phần Blob (trình duyệt tự cất ra bộ nhớ máy) để video 4K dài không làm tràn RAM. */
+  function collector() {
+    let parts = []; // nối tiếp nhau từ vị trí 0
+    let end = 0;
+    const put = ({ data, position }) => {
+      if (position > end) { parts.push(new Blob([new Uint8Array(position - end)])); end = position; }
+      if (position === end) { parts.push(new Blob([data])); end += data.byteLength; return; }
+      // Ghi đè phần đã có (mục lục ở đầu file được điền sau cùng).
+      const stop = position + data.byteLength;
+      const out = [];
+      let at = 0;
+      let done = false;
+      for (const b of parts) {
+        const a = at;
+        const z = at += b.size;
+        if (z <= position || a >= stop) { if (a >= stop && !done) { out.push(new Blob([data])); done = true; } out.push(b); continue; }
+        if (a < position) out.push(b.slice(0, position - a));
+        if (!done) { out.push(new Blob([data])); done = true; }
+        if (z > stop) out.push(b.slice(stop - a));
+      }
+      if (!done) out.push(new Blob([data]));
+      parts = out;
+      end = Math.max(end, stop);
+    };
+    return { stream: new WritableStream({ write: put }), blob: (type) => new Blob(parts, { type }) };
+  }
+
   async function run({ proj, media, short, fps, onProgress, signal }) {
     if (!supported()) throw new Error('Trình duyệt này chưa hỗ trợ xuất video. Nếu dùng app Android, hãy cập nhật "Android System WebView" và Chrome trong CH Play. Trên trình duyệt, vui lòng dùng Chrome mới nhất hoặc Safari trên iOS 16.4 trở lên.');
     const check = () => { if (signal.aborted) throw canceled(); };
     const lay = Render.layout(proj);
     const { w, h } = Render.frameSize(proj.ratio, short);
-    const bitrate = Math.round(w * h * fps * (short >= 1080 ? .13 : .16));
     onProgress(0, 'Đang chuẩn bị…');
     await Render.loadFonts(proj);
 
     const { mix, failed } = await mixAudio(proj, lay, media, check);
     check();
 
-    let codec = await Mediabunny.getFirstEncodableVideoCodec(['avc'], { width: w, height: h, bitrate });
-    const mp4 = !!codec;
-    if (!codec) codec = await Mediabunny.getFirstEncodableVideoCodec(['vp9', 'vp8'], { width: w, height: h, bitrate });
-    if (!codec) throw new Error('Máy này không nén được video ở cỡ đang chọn. Hãy thử độ phân giải thấp hơn.');
+    const how = await plan(w, h, fps);
+    if (!how) throw new Error('Máy này không nén được video ở cỡ đang chọn. Hãy thử độ phân giải thấp hơn.');
+    const { codec, bitrate, mp4, turn } = how;
     let acodec = null;
     if (mix) acodec = mp4 && await ensureAac() ? 'aac' : await Mediabunny.getFirstEncodableAudioCodec(['opus'], { numberOfChannels: 2, sampleRate: SR, bitrate: 160000 });
     if (mix && !acodec) throw new Error('Máy này không nén được tiếng. Hãy cập nhật trình duyệt rồi thử lại.');
 
+    const total = Math.max(1, Math.round(lay.total * fps));
+    const store = collector();
     const output = new Mediabunny.Output({
-      format: mp4 ? new Mediabunny.Mp4OutputFormat({ fastStart: 'in-memory' }) : new Mediabunny.WebMOutputFormat(),
-      target: new Mediabunny.BufferTarget(),
+      format: mp4 ? new Mediabunny.Mp4OutputFormat({ fastStart: 'reserve' }) : new Mediabunny.WebMOutputFormat(),
+      target: new Mediabunny.StreamTarget(store.stream, { chunked: true, chunkSize: 4 * 1024 * 1024 }),
     });
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d', { alpha: false });
-    const vsrc = new Mediabunny.CanvasSource(cv, { codec, bitrate, keyFrameInterval: 2 });
-    output.addVideoTrack(vsrc, { frameRate: fps });
+    // Khung nằm ngang thật sự đưa vào bộ nén khi máy không nén được khung dọc cỡ này.
+    let flat = null;
+    if (turn) {
+      flat = document.createElement('canvas');
+      flat.width = h; flat.height = w;
+      flat.x = flat.getContext('2d', { alpha: false });
+      flat.x.setTransform(0, -1, 1, 0, 0, w);
+    }
+    const vsrc = new Mediabunny.CanvasSource(flat || cv, { codec, bitrate, keyFrameInterval: 2 });
+    output.addVideoTrack(vsrc, { frameRate: fps, rotation: turn ? 90 : 0, maximumPacketCount: total + 8 });
     let asrc = null;
-    if (acodec) { asrc = new Mediabunny.AudioBufferSource({ codec: acodec, bitrate: 160000 }); output.addAudioTrack(asrc); }
+    if (acodec) { asrc = new Mediabunny.AudioBufferSource({ codec: acodec, bitrate: 160000 }); output.addAudioTrack(asrc, { maximumPacketCount: Math.ceil(lay.total * SR / 900) + 100 }); }
 
     const comp = Render.createCompositor(media);
-    const total = Math.max(1, Math.round(lay.total * fps));
     // Danh sách thời điểm cần đọc của từng đoạn, tính trước để giải mã một lượt từ đầu đến cuối.
     const times = lay.items.map(() => []);
     for (let k = 0; k < total; k++) for (const it of Render.visibleAt(lay, k / fps)) times[it.i].push(Render.srcTime(it, k / fps));
@@ -290,11 +354,12 @@ const Exporter = (() => {
         const vis = Render.visibleAt(lay, t);
         const src = new Map();
         for (const it of vis) {
-          if (!readers.has(it.i)) readers.set(it.i, await openClip(media.get(it.clip.media), times[it.i], Math.max(w, h) * 1.25));
+          if (!readers.has(it.i)) readers.set(it.i, await openClip(media.get(it.clip.media), times[it.i], Math.min(4096, Math.max(w, h) * 1.25)));
           src.set(it.i, await readers.get(it.i).next());
         }
         for (const [i, r] of readers) if (i < vis[0].i) { r.close(); readers.delete(i); }
         comp.drawFrame(ctx, w, h, proj, lay, t, (it) => src.get(it.i));
+        flat?.x.drawImage(cv, 0, 0);
         await vsrc.add(t, 1 / fps);
         if (k % 5 === 0) {
           const p = (k + 1) / total;
@@ -308,14 +373,16 @@ const Exporter = (() => {
       await output.finalize();
     } catch (e) {
       if (output.state !== 'finalized') await output.cancel().catch(() => {});
-      throw signal.aborted ? canceled() : e;
+      if (signal.aborted) throw canceled();
+      if (short > 1080) { console.error(e); throw new Error(`Máy này không theo nổi cỡ ${short >= 2160 ? '4K' : '2K'} (bộ nén hoặc bộ nhớ quá tải). Hãy chọn ${short >= 2160 ? '2K hoặc 1080p' : '1080p'} rồi xuất lại.`); }
+      throw e;
     } finally {
       for (const r of readers.values()) r.close();
       lock?.release?.().catch(() => {});
     }
     const type = mp4 ? 'video/mp4' : 'video/webm';
-    return { blob: new Blob([output.target.buffer], { type }), ext: mp4 ? 'mp4' : 'webm', w, h, dur: lay.total, failed };
+    return { blob: store.blob(type), ext: mp4 ? 'mp4' : 'webm', w, h, dur: lay.total, failed };
   }
 
-  return { run, supported, stretch, clipGain, musicGain };
+  return { run, supported, plan, rate, stretch, clipGain, musicGain };
 })();
