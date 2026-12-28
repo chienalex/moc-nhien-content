@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -17,6 +18,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -61,6 +63,7 @@ public class MainActivity extends Activity {
     }
 
     private WebView web;
+    private boolean immersive;
     private ValueCallback<Uri[]> fileCallback;
     /** Các file đã chọn trong thư viện của app, trả thẳng cho ô chọn file ở lần bấm kế tiếp. */
     private volatile Uri[] picks;
@@ -327,6 +330,31 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        // Hệ thống có thể hiện lại các thanh khi app mất tiêu điểm.
+        if (focus && immersive) applyBars();
+    }
+
+    /** Ẩn thanh trạng thái và thanh điều hướng, vẽ tràn cả vùng camera khi xem toàn màn hình. */
+    private void applyBars() {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        try {
+            // Có từ Android 9: 0 = mặc định, 1 = tràn ra cạnh ngắn
+            WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(lp, immersive ? 1 : 0);
+            getWindow().setAttributes(lp);
+        } catch (Exception e) {
+            // Máy đời cũ không có vùng khuyết
+        }
+        if (immersive) getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().getDecorView().setSystemUiVisibility(immersive
+                ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                : View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+
+    @Override
     protected void onDestroy() {
         web.destroy();
         super.onDestroy();
@@ -484,6 +512,20 @@ public class MainActivity extends Activity {
                 }
             });
             return "ok";
+        }
+
+        /** Xem toàn màn hình; video ngang thì xoay màn hình sang ngang. */
+        @JavascriptInterface
+        public void fullscreen(final boolean on, final boolean landscape) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    immersive = on;
+                    setRequestedOrientation(on && landscape
+                            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    applyBars();
+                }
+            });
         }
 
         /** Giữ màn hình sáng trong lúc xuất video. */

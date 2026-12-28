@@ -39,6 +39,16 @@
         <button id="dDel" class="btn-primary" type="button" hidden></button>
       </section>
     </div>
+    <div id="fs" hidden>
+      <button id="fsBack" class="icon-btn" type="button" aria-label="Quay lại chỉnh sửa"></button>
+      <div class="fs-bar">
+        <button id="fsPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
+        <input id="fsBar" type="range" min="0" max="1" step="0.01" value="0" aria-label="Vị trí đang xem">
+        <button id="fsExit" class="icon-btn" type="button" aria-label="Thu nhỏ"></button>
+        <span id="fsTime"></span>
+        <button id="fsFill" type="button">Lấp đầy</button>
+      </div>
+    </div>
     <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang mở…</span></div>
     <div id="toast" role="status" hidden></div>
   </main>
