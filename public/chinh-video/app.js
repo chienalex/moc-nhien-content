@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -16,7 +16,7 @@
     font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', align: 'M12 3v18M6 7h12v4H6zM8 14h8v4H8z', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
-  for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
+  for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', orderBack: 'back', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
 
   document.querySelector('#btnNew .ic').innerHTML = svg('file');
 
@@ -345,6 +345,7 @@
 
   function play() {
     if (!P.clips.length || playing) return;
+    closeOrder();
     startAudio();
     if (T >= lay.total - .05) T = 0;
     const vis = Render.visibleAt(lay, T);
@@ -622,24 +623,146 @@
     if (Math.abs(t - T) * pps > 1) { T = t; dirty = true; }
   }, { passive: true });
   for (const ev of ['pointerdown', 'wheel']) tl.addEventListener(ev, pause, { passive: true });
+  // Chạm vào chỗ trống trên dòng thời gian: bỏ chọn.
+  tl.addEventListener('pointerdown', (e) => { if (e.isPrimary && !e.target.closest('.clip')) held = false; }, true);
+  tl.addEventListener('click', (e) => { if (!held && sel && (e.target === tl || e.target === $('tlIn'))) select(null); });
   // Chuột: lăn dọc cũng chạy dòng thời gian.
   tl.addEventListener('wheel', (e) => { if (!e.deltaX && tl.scrollHeight <= tl.clientHeight) tl.scrollLeft += e.deltaY; }, { passive: true });
 
-  // Chụm hai ngón trên dòng thời gian để phóng to, thu nhỏ.
+  // Chụm hai ngón trên dòng thời gian để co, giãn. Dòng thời gian được vẽ lại liên tục nên phải nghe
+  // ngay trên phần tử đang bị chạm: phần tử đã gỡ khỏi trang vẫn nhận được sự kiện chạm.
   let pinch = null;
-  const gap = (e) => Math.abs(e.touches[0].clientX - e.touches[1].clientX) + 20;
-  tl.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && !gripping) { gripping = true; pinch = { d: gap(e), pps }; } }, { passive: true });
-  tl.addEventListener('touchmove', (e) => {
-    if (!pinch || e.touches.length !== 2) return;
+  const gap = (e) => Math.max(30, Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY));
+  function pinchMove(e) {
+    if (!pinch || e.touches.length < 2) return;
     if (e.cancelable) e.preventDefault();
     pps = clamp(pinch.pps * gap(e) / pinch.d, 6, 300);
     if (pinch.wait) return;
     pinch.wait = true;
-    requestAnimationFrame(() => { drawTimeline(); tl.scrollLeft = T * pps; if (pinch) pinch.wait = false; });
+    requestAnimationFrame(() => { if (!pinch) return; pinch.wait = false; drawTimeline(); tl.scrollLeft = T * pps; });
+  }
+  function pinchEnd(e) {
+    if (!pinch || e.touches.length > 1) return;
+    for (const t of pinch.on) { t.removeEventListener('touchmove', pinchMove); t.removeEventListener('touchend', pinchEnd); t.removeEventListener('touchcancel', pinchEnd); }
+    pinch = null;
+    drawTimeline();
+    tl.scrollLeft = T * pps;
+    gripping = false;
+    dirty = true;
+  }
+  tl.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 2 || pinch) return;
+    if (e.cancelable) e.preventDefault();
+    clearTimeout(holdTimer);
+    held = true; // nhấc tay sau khi chụm không tính là chạm chọn
+    cancelDrag?.();
+    gripping = true;
+    pinch = { d: gap(e), pps, on: new Set([...e.touches].map((t) => t.target)) };
+    for (const t of pinch.on) { t.addEventListener('touchmove', pinchMove, { passive: false }); t.addEventListener('touchend', pinchEnd); t.addEventListener('touchcancel', pinchEnd); }
   }, { passive: false });
-  const unpinch = (e) => { if (pinch && e.touches.length < 2) { pinch = null; drawTimeline(); tl.scrollLeft = T * pps; gripping = false; dirty = true; } };
-  tl.addEventListener('touchend', unpinch);
-  tl.addEventListener('touchcancel', unpinch);
+
+  /* ---------- Ấn giữ một đoạn: thu các đoạn thành ô nhỏ để kéo đổi chỗ ---------- */
+  let holdTimer = 0;
+  let held = false;
+  let cancelDrag = null;
+  const TILE = 62;
+  const ord = { open: false, ids: [], grab: null };
+
+  function hold(e, id) {
+    if (!e.isPrimary || e.button) return;
+    held = false;
+    clearTimeout(holdTimer);
+    const { clientX: x, clientY: y, pointerId } = e;
+    const stop = () => { clearTimeout(holdTimer); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+    const mv = (ev) => { if (ev.pointerId === pointerId && Math.hypot(ev.clientX - x, ev.clientY - y) > 9) stop(); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
+    holdTimer = setTimeout(() => { stop(); held = true; navigator.vibrate?.(15); openOrder(); grabTile(id, x, pointerId, true); }, 380);
+  }
+  // Đang giữ để đổi chỗ thì không cho trình duyệt cuộn.
+  tl.addEventListener('touchmove', (e) => { if (ord.grab && e.cancelable) e.preventDefault(); }, { passive: false });
+  $('dock').addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function openOrder() {
+    pause();
+    ord.open = true;
+    $('order').hidden = false;
+    drawOrder();
+    const i = Math.max(0, P.clips.findIndex((c) => sel?.type === 'clip' && c.id === sel.id));
+    $('orderRow').scrollLeft = i * TILE - $('orderRow').clientWidth / 2;
+  }
+  function closeOrder() { if (!ord.open) return; ord.open = false; ord.grab = null; $('order').hidden = true; }
+  function drawOrder() {
+    ord.ids = P.clips.map((c) => c.id);
+    const box = $('orderIn');
+    box.style.width = `${ord.ids.length * TILE}px`;
+    box.replaceChildren(...lay.items.map((it) => {
+      const m = media.get(it.clip.media);
+      const th = m.thumbs[m.kind === 'image' ? 0 : clamp(Math.floor(it.clip.in / m.step), 0, Math.max(0, m.thumbs.length - 1))] || m.thumbs[0];
+      const b = el('button', `tile${sel?.type === 'clip' && sel.id === it.clip.id ? ' on' : ''}`, { type: 'button' });
+      b.dataset.id = it.clip.id;
+      if (th) b.append(el('img', '', { src: th.url, alt: '', draggable: false }));
+      b.append(el('b', ''), el('small', '', { textContent: `${dec(it.dur, 1)}s` }));
+      b.onpointerdown = (e) => { if (e.isPrimary && !e.button) { e.preventDefault(); grabTile(it.clip.id, e.clientX, e.pointerId); } };
+      b.onkeydown = (e) => { if (e.key === 'Enter') { closeOrder(); select('clip', it.clip.id); } };
+      return b;
+    }));
+    placeTiles();
+  }
+  function placeTiles() {
+    for (const b of $('orderIn').children) {
+      const i = ord.ids.indexOf(b.dataset.id);
+      b.querySelector('b').textContent = i + 1;
+      b.setAttribute('aria-label', `Đoạn ${i + 1}`);
+      if (ord.grab?.id !== b.dataset.id) b.style.left = `${i * TILE}px`;
+    }
+  }
+  function grabTile(id, x0, pointerId, long) {
+    const b = [...$('orderIn').children].find((t) => t.dataset.id === id);
+    if (!b) return;
+    const row = $('orderRow');
+    let x = x0;
+    let moved = false;
+    ord.grab = { id };
+    b.classList.add('drag');
+    const local = () => x - $('orderIn').getBoundingClientRect().left;
+    const follow = () => {
+      const c = clamp(local(), TILE / 2, (ord.ids.length - .5) * TILE);
+      b.style.left = `${c - TILE / 2}px`;
+      const to = clamp(Math.floor(c / TILE), 0, ord.ids.length - 1);
+      const from = ord.ids.indexOf(id);
+      if (to !== from) { ord.ids.splice(from, 1); ord.ids.splice(to, 0, id); placeTiles(); }
+    };
+    // Kéo sát mép thì tự cuộn, để đổi chỗ được cả khi có nhiều đoạn.
+    const tick = () => {
+      if (ord.grab?.id !== id) return;
+      const r = row.getBoundingClientRect();
+      const v = x < r.left + 36 ? -7 : x > r.right - 36 ? 7 : 0;
+      if (moved && v) { row.scrollLeft += v; follow(); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    const mv = (e) => { if (e.pointerId !== pointerId) return; x = e.clientX; if (Math.abs(x - x0) > 6) moved = true; if (moved) follow(); };
+    const up = (e) => {
+      if (e.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (ord.grab?.id !== id) return;
+      ord.grab = null;
+      b.classList.remove('drag');
+      placeTiles();
+      if (!moved) { if (!long && e.type === 'pointerup') { closeOrder(); select('clip', id); } return; }
+      if (ord.ids.some((k, i) => P.clips[i]?.id !== k)) {
+        P.clips.sort((p, q) => ord.ids.indexOf(p.id) - ord.ids.indexOf(q.id));
+        sel = { type: 'clip', id };
+        lay = Render.layout(P);
+        const it = lay.items[P.clips.findIndex((c) => c.id === id)];
+        T = it.start + (it.i ? lay.items[it.i - 1].over : 0) + .001;
+        commit();
+      }
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  $('orderBack').onclick = closeOrder;
+  $('order').onclick = (e) => { if (!held && !e.target.closest('button')) closeOrder(); held = false; };
 
   /* ---------- Vẽ dòng thời gian ---------- */
   let shift = null; // khi kéo mép trái: {i, px} để mép đi theo ngón tay
@@ -688,7 +811,8 @@
       if (c.speed !== 1) tags.push(`${dec(c.speed)}x`);
       if (m.kind === 'video' && !c.vol) tags.push('tắt tiếng');
       if (w > 44) b.append(el('span', 'tag', { textContent: tags.join(' · ') }));
-      const pick = () => select('clip', c.id);
+      const pick = () => { if (held) { held = false; return; } select(on ? null : 'clip', c.id); };
+      b.onpointerdown = (e) => hold(e, c.id);
       b.onclick = pick;
       b.onkeydown = (e) => { if (e.key === 'Enter') pick(); };
       if (on) b.append(grip('l', c), grip('r', c));
@@ -723,7 +847,7 @@
         d.style.left = `${X(a)}px`;
         d.style.width = `${Math.max(10, (b - a) * pps)}px`;
         d.style.top = `${y + k[i] * 34}px`;
-        d.onclick = () => { if (!on) select(type, o.id); };
+        d.onclick = () => { if (held) { held = false; return; } if (!on) select(type, o.id); };
         if (on) { d.append(grip('l', o), grip('r', o)); dragBar(d, o); }
         frag.append(d);
       });
@@ -753,11 +877,15 @@
     gripping = true;
     const x0 = e.clientX;
     const id = e.pointerId;
+    const t00 = T;
     let moved = false;
     const mv = (ev) => { if (ev.pointerId !== id) return; if (Math.abs(ev.clientX - x0) > 3) moved = true; if (moved) { move((ev.clientX - x0) / pps); changed(); drawTimeline(); } };
+    const off = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); cancelDrag = null; shift = null; };
+    // Đặt thêm ngón thứ hai để chụm: bỏ thao tác kéo, trả dữ liệu về như trước.
+    cancelDrag = () => { off(); if (moved) { P = JSON.parse(hist[hi]); T = t00; changed(); } };
     const up = (ev) => {
       if (ev.pointerId !== id) return;
-      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      off();
       gripping = false;
       shift = null;
       end?.();
@@ -929,6 +1057,7 @@
     resizeView();
     drawTimeline();
     drawTools();
+    if (ord.open && !ord.grab) { if (P.clips.length) drawOrder(); else closeOrder(); }
     dirty = true;
   }
 
@@ -1022,7 +1151,7 @@
       return [back, del, ['split', 'Tách', split], isImg ? ['clock', 'Thời lượng', open('time')] : ['speed', 'Tốc độ', open('speed')], ...(isImg ? [] : [['volume', 'Âm lượng', open('volume')]]),
         ['filter', 'Bộ lọc', open('filter')], ['adjust', 'Chỉnh màu', open('adjust')], ['trans', 'Chuyển cảnh', open('trans')], ['zoom', 'Phóng to', open('zoom')],
         ['rotate', 'Xoay', () => { o.rot = (o.rot + 90) % 360; commit(); }], ['flip', 'Lật', () => { o[o.rot % 180 ? 'flipY' : 'flipX'] = !o[o.rot % 180 ? 'flipY' : 'flipX']; commit(); }],
-        ['left', 'Sang trái', () => moveClip(-1)], ['right', 'Sang phải', () => moveClip(1)], ['copy', 'Nhân đôi', duplicate]];
+        ...(P.clips.length > 1 ? [['left', 'Sang trái', () => moveClip(-1)], ['right', 'Sang phải', () => moveClip(1)], ['swap', 'Đổi chỗ', openOrder]] : []), ['copy', 'Nhân đôi', duplicate]];
     }
     if (sel.type === 'layer') {
       return [back, del, ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
@@ -1183,7 +1312,7 @@
       slider('Xoay', Math.round(l.rot * 180 / Math.PI), -180, 180, 1, (v) => `${v}°`, (v) => { l.rot = Math.abs(v) <= 3 ? 0 : v * Math.PI / 180; flash(l); }, 0),
     ]; } },
   };
-  function openPanel(p) { pause(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
+  function openPanel(p) { pause(); closeOrder(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
   function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
   function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
 
@@ -1303,10 +1432,10 @@
   window.addEventListener('keydown', (e) => {
     if (!P.clips.length || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const mod = e.ctrlKey || e.metaKey;
-    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
+    if (e.key === 'Escape' && ord.open) closeOrder(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
   });
   /** Nút Quay lại của Android (khi đóng gói APK). */
-  window.__back = () => { const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } return false; };
+  window.__back = () => { const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
   let installEvt = null;
