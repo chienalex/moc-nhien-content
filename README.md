@@ -220,3 +220,12 @@ Trình duyệt: Chrome/Edge mới, Safari iOS 16.4 trở lên.
 **File:** `public/chinh-video/` — `render.js` (dựng khung hình, dùng chung cho xem trước và xuất), `export.js` (đọc, trộn tiếng, nén video),
 `app.js` (giao diện), `sw.js` (offline), `vendor/` (thư viện Mediabunny). Font dùng chung với `public/chinh-anh/fonts/`.
 Khi sửa code app, **tăng `VERSION` trong `sw.js`** để điện thoại tải bản mới.
+
+### Bản APK Android (`android-video/`)
+Vỏ Android chứa sẵn app chỉnh video, **không xin quyền Internet**. Video lưu vào thư viện, album **MocNhienVideo**. Cần Android 7 trở lên.
+
+```bash
+KEYSTORE_PASS=<mật khẩu> bash android-video/build.sh   # → android-video/build/MocNhienVideo-<phiên bản>.apk
+```
+Tăng `versionCode` và `versionName` trong `android-video/AndroidManifest.xml` mỗi lần ra bản mới.
+Giữ lại `android-video/mocnhien-video.keystore` và mật khẩu (không đưa lên GitHub): phải ký bằng đúng file này thì bản mới mới cài đè được.

@@ -226,7 +226,7 @@ const Exporter = (() => {
 
   /* ---------- Xuất ---------- */
   async function run({ proj, media, short, fps, onProgress, signal }) {
-    if (!supported()) throw new Error('Trình duyệt này chưa hỗ trợ xuất video. Vui lòng dùng Chrome mới nhất (Android, máy tính) hoặc Safari trên iOS 16.4 trở lên.');
+    if (!supported()) throw new Error('Trình duyệt này chưa hỗ trợ xuất video. Nếu dùng app Android, hãy cập nhật "Android System WebView" và Chrome trong CH Play. Trên trình duyệt, vui lòng dùng Chrome mới nhất hoặc Safari trên iOS 16.4 trở lên.');
     const check = () => { if (signal.aborted) throw canceled(); };
     const lay = Render.layout(proj);
     const { w, h } = Render.frameSize(proj.ratio, short);

@@ -1017,6 +1017,37 @@
   function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
   function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('tools').hidden = false; }
 
+  /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
+  const APK = window.AndroidBridge || null;
+  const toBase64 = (blob) => new Promise((ok, fail) => { const f = new FileReader(); f.onload = () => ok(f.result.slice(f.result.indexOf(',') + 1)); f.onerror = () => fail(f.error); f.readAsDataURL(blob); });
+  async function apkSave() {
+    if (result.saved) return true;
+    if (result.saving) return false;
+    result.saving = true;
+    const { file } = result;
+    const label = $('exSave').textContent;
+    const info = result.info ||= $('exResult').textContent;
+    const need = (r) => { if (r !== 'ok') throw new Error(r); };
+    try {
+      need(APK.saveBegin(file.name, file.type));
+      const N = 1536 * 1024;
+      for (let i = 0; i < file.size; i += N) {
+        need(APK.saveChunk(await toBase64(file.slice(i, i + N))));
+        $('exSave').textContent = `Đang lưu ${Math.round(Math.min(1, (i + N) / file.size) * 100)}%`;
+      }
+      need(APK.saveEnd());
+      result.saved = true;
+      $('exSave').textContent = 'Đã lưu vào máy';
+      $('exResult').textContent = `${info} Đã lưu vào thư viện, album MocNhienVideo.`;
+    } catch (e) {
+      APK.saveAbort();
+      $('exSave').textContent = label;
+      $('exResult').textContent = e.message;
+    }
+    result.saving = false;
+    return !!result.saved;
+  }
+
   /* ---------- Xuất video ---------- */
   const dlg = $('dlgExport');
   const exView = (id) => { for (const x of ['exSetup', 'exRun', 'exDone', 'exFail']) $(x).hidden = x !== id; };
@@ -1039,6 +1070,7 @@
   $('exStart').onclick = async () => {
     abort = new AbortController();
     exView('exRun');
+    APK?.keepAwake(true);
     const progress = (p, msg) => { $('exBar').value = p; $('exPct').textContent = pct(p); $('exMsg').textContent = msg; };
     try {
       for (const s of slots) { s.v.removeAttribute('src'); s.v.load(); s.clip = s.media = null; } // nhường bộ giải mã cho lúc xuất
@@ -1053,15 +1085,19 @@
       $('exResult').textContent = `${r.w} × ${r.h}, ${fmt(r.dur)}, ${dec(r.blob.size / 1e6, 1)} MB.`
         + (r.ext === 'webm' ? ' Trình duyệt này chỉ xuất được định dạng WebM; muốn có MP4 hãy dùng Chrome.' : '')
         + (r.failed ? ` Có ${r.failed} đoạn không đọc được tiếng nên bị mất tiếng.` : '');
-      $('exShare').hidden = !(navigator.canShare && navigator.canShare({ files: [result.file] }));
+      $('exSave').textContent = APK ? 'Lưu vào thư viện' : 'Tải về máy';
+      if (APK) $('exShare').textContent = 'Chia sẻ';
+      $('exShare').hidden = !APK && !(navigator.canShare && navigator.canShare({ files: [result.file] }));
       exView('exDone');
     } catch (e) {
       if (e.canceled) exView('exSetup');
       else { console.error(e); $('exErr').textContent = e.message || 'Có lỗi khi xuất video.'; exView('exFail'); }
     }
     abort = null;
+    APK?.keepAwake(false);
   };
-  $('exShare').onclick = () => navigator.share({ files: [result.file] }).catch((e) => { if (e.name !== 'AbortError') toast('Máy không mở được bảng chia sẻ. Hãy dùng nút Tải về máy.'); });
+  $('exSave').onclick = (e) => { if (APK) { e.preventDefault(); apkSave(); } };
+  $('exShare').onclick = () => (APK ? apkSave().then((ok) => { if (ok) APK.share(); }) : navigator.share({ files: [result.file] }).catch((e) => { if (e.name !== 'AbortError') toast('Máy không mở được bảng chia sẻ. Hãy dùng nút Tải về máy.'); }));
   window.addEventListener('beforeunload', (e) => { if (abort) e.preventDefault(); });
 
   /* ---------- Nút bấm chung ---------- */
@@ -1104,7 +1140,7 @@
   $('btnInstall').onclick = async () => { await installEvt?.prompt(); $('btnInstall').hidden = true; };
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   $('iosTip').hidden = !ios || matchMedia('(display-mode: standalone)').matches;
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!APK && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 
   Render.loadFonts(null).then(() => { dirty = true; });
