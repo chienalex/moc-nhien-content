@@ -26,12 +26,6 @@ const Render = (() => {
     { id: 'den', name: 'Đen trắng', p: { s: -1, c: .16 } },
   ];
 
-  const TRANSITIONS = [
-    { id: 'none', name: 'Không' }, { id: 'fade', name: 'Hòa tan' }, { id: 'black', name: 'Qua đen' },
-    { id: 'white', name: 'Chớp sáng' }, { id: 'left', name: 'Trượt ngang' }, { id: 'up', name: 'Trượt lên' },
-    { id: 'zoom', name: 'Phóng to' }, { id: 'wipe', name: 'Quét' },
-  ];
-
   const RATIOS = [
     { id: '9:16', w: 9, h: 16, use: 'TikTok, Reels' }, { id: '4:5', w: 4, h: 5, use: 'Bài Facebook' },
     { id: '1:1', w: 1, h: 1, use: 'Vuông' }, { id: '3:4', w: 3, h: 4, use: 'Dọc' }, { id: '16:9', w: 16, h: 9, use: 'YouTube' },
@@ -245,6 +239,7 @@ const Render = (() => {
   /* ---------- Ghép khung hình ---------- */
   function createCompositor(media) {
     const color = createColor();
+    const mix = Trans.createMixer();
     const mk = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; };
     const small = mk();
     const mid = mk();
@@ -313,31 +308,7 @@ const Render = (() => {
         size(la, W, H); size(lb, W, H);
         drawClip(la.x, W, H, proj, a.clip, getSrc(a));
         drawClip(lb.x, W, H, proj, b.clip, getSrc(b));
-        const e = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-        const type = a.clip.trans.type;
-        if (type === 'black' || type === 'white') {
-          ctx.drawImage(p < .5 ? la.c : lb.c, 0, 0);
-          ctx.globalAlpha = 1 - Math.abs(p * 2 - 1);
-          ctx.fillStyle = type === 'black' ? '#000' : '#fff';
-          ctx.fillRect(0, 0, W, H);
-        } else if (type === 'left') {
-          ctx.drawImage(la.c, -e * W, 0); ctx.drawImage(lb.c, (1 - e) * W, 0);
-        } else if (type === 'up') {
-          ctx.drawImage(la.c, 0, -e * H); ctx.drawImage(lb.c, 0, (1 - e) * H);
-        } else if (type === 'wipe') {
-          ctx.drawImage(la.c, 0, 0);
-          const x = Math.round(e * W);
-          if (x > 0) ctx.drawImage(lb.c, 0, 0, x, H, 0, 0, x, H);
-        } else if (type === 'zoom') {
-          const k = 1 + e * .6;
-          ctx.drawImage(la.c, (W - W * k) / 2, (H - H * k) / 2, W * k, H * k);
-          ctx.globalAlpha = p;
-          ctx.drawImage(lb.c, 0, 0);
-        } else {
-          ctx.drawImage(la.c, 0, 0);
-          ctx.globalAlpha = p;
-          ctx.drawImage(lb.c, 0, 0);
-        }
+        mix(ctx, W, H, la.c, lb.c, a.clip.trans.type, p);
         ctx.globalAlpha = 1;
       }
       for (const l of proj.layers) if (t >= l.start && t < l.end) drawLayer(ctx, W, H, l, t, media);
@@ -345,5 +316,5 @@ const Render = (() => {
     return { drawFrame };
   }
 
-  return { FONTS, FILTERS, TRANSITIONS, RATIOS, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
+  return { FONTS, FILTERS, RATIOS, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
 })();

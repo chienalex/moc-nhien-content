@@ -14,7 +14,7 @@ export KEYSTORE_PASS
 
 rm -rf "$OUT" && mkdir -p "$OUT/assets/www/chinh-video/vendor" "$OUT/assets/www/chinh-anh" "$OUT/classes"
 W=../public/chinh-video
-cp $W/{index.html,style.css,app.js,render.js,export.js,gallery.js,manifest.webmanifest,icon.svg,icon-192.png,icon-512.png} "$OUT/assets/www/chinh-video/"
+cp $W/{index.html,style.css,app.js,transitions.js,render.js,export.js,gallery.js,manifest.webmanifest,icon.svg,icon-192.png,icon-512.png} "$OUT/assets/www/chinh-video/"
 cp $W/vendor/* "$OUT/assets/www/chinh-video/vendor/"
 cp -r ../public/chinh-anh/fonts "$OUT/assets/www/chinh-anh/"
 

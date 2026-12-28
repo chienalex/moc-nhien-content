@@ -1,7 +1,7 @@
 /* Service worker: lưu toàn bộ app vào máy để dùng khi không có mạng. Đổi VERSION mỗi lần cập nhật code. */
-const VERSION = 'chinh-video-v9';
+const VERSION = 'chinh-video-v10';
 const FONTS = '../chinh-anh/fonts/';
-const ASSETS = ['./', './style.css', './render.js', './export.js', './gallery.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
+const ASSETS = ['./', './style.css', './transitions.js', './render.js', './export.js', './gallery.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './vendor/mediabunny.js', './vendor/aac-encoder.js', './vendor/aac-encoder.worker.js', `${FONTS}fonts.css`,
   ...['be-vietnam-pro-800', 'dancing-script-700', 'lobster-400', 'oswald-700', 'pacifico-400', 'playfair-display-700'].flatMap((f) => {
     const i = f.lastIndexOf('-');

@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -421,7 +421,9 @@
     if (isFull()) fsShow();
     $('btnPlay').setAttribute('aria-label', 'Tạm dừng');
   }
+  let stopAt = null; // đang phát thử một chỗ nối: dừng tại đây
   function pause() {
+    stopAt = null;
     if (!playing) return;
     playing = false;
     for (const s of slots) s.v.pause();
@@ -453,6 +455,7 @@
       }
     } else T += dt;
 
+    if (stopAt != null && T >= stopAt) { pause(); return; }
     const next = lay.items[cur + 1];
     const crossing = next && it.over && T >= next.start;
     if (T >= it.end - 1e-4) {
@@ -1287,6 +1290,107 @@
   const link = (name, fn) => el('button', 'link', { type: 'button', textContent: name, onclick: fn });
   const LABELS = [['Giảm giá sốc', '#e5383b'], ['Mới về', '#2e8b57'], ['Freeship toàn quốc', '#2f6fed'], ['Bán chạy nhất', '#ff8a3d'], ['Chỉ hôm nay', '#ffd23f'], ['Nhắn tin đặt hàng', '#8e5bd0'], ['Còn ít hàng', '#e5383b'], ['Hàng có sẵn', '#19a7a0']];
 
+  /* ---------- Bảng chuyển cảnh ---------- */
+  const thumbs = { key: '', done: new Map(), mix: null };
+  let transTab = '';
+  /** Ảnh mẫu dựng từ chính hai đoạn video ở chỗ nối. */
+  async function transPair(c, next) {
+    const pic = (x, end) => {
+      const m = media.get(x.media);
+      const n = m.kind === 'image' ? 0 : clamp(Math.floor((end ? x.out - .1 : x.in) / m.step), 0, Math.max(0, m.thumbs.length - 1));
+      return (m.thumbs[n] || m.thumbs[0])?.url;
+    };
+    return Promise.all([pic(c, true), pic(next, false)].map(async (url, i) => {
+      const cv = el('canvas', '', { width: 128, height: 128 });
+      const g2 = cv.getContext('2d');
+      g2.fillStyle = i ? '#b8622f' : '#4f7a60';
+      g2.fillRect(0, 0, 128, 128);
+      if (url) {
+        const im = el('img', '', { src: url });
+        await im.decode().catch(() => {});
+        const s = Math.min(im.naturalWidth, im.naturalHeight);
+        if (s) g2.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 128, 128);
+      }
+      return cv;
+    }));
+  }
+  /** Phát thử đúng chỗ nối: trước đó nửa giây, sau đó nửa giây. */
+  function tryTrans(c) {
+    const it = lay.items[P.clips.indexOf(c)];
+    pause();
+    if (!it?.over) return;
+    T = Math.max(it.start, it.end - it.over - .5);
+    dirty = true;
+    play();
+    stopAt = Math.min(lay.total - .06, it.end + .5);
+  }
+  function transPanel() {
+    const c = selClip();
+    const i = P.clips.indexOf(c);
+    const next = P.clips[i + 1];
+    if (!next) return [el('p', 'note', { textContent: P.clips.length > 1 ? 'Đây là đoạn cuối. Hãy chọn đoạn đứng trước để thêm chuyển cảnh.' : 'Cần ít nhất hai đoạn. Bấm dấu cộng để thêm video, hoặc dùng nút Tách.' })];
+    const key = `${c.id}/${next.id}/${c.out}/${next.in}/${media.get(c.media).thumbs.length}/${media.get(next.media).thumbs.length}`;
+    if (thumbs.key !== key) { thumbs.key = key; thumbs.done.clear(); }
+    const pair = transPair(c, next);
+    const mine = Trans.GROUPS.find((x) => x.items.some((t) => t.id === c.trans.type));
+    transTab = mine?.name || transTab || Trans.GROUPS[0].name;
+    const list = el('div', 'scroller fx-row');
+    const len = slider('Độ dài', c.trans.dur, .2, 2, .1, (v) => `${dec(v, 1)}s`, (v) => { c.trans.dur = v; }, .5);
+    len.querySelector('input').addEventListener('change', () => tryTrans(c));
+    const mark = () => {
+      for (const b of list.children) { const on = b.dataset.id === c.trans.type; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+      len.classList.toggle('off', c.trans.type === 'none');
+      len.inert = c.trans.type === 'none';
+    };
+    const choose = (id) => {
+      if (id !== 'none' && c.trans.type === 'none' && c.trans.dur === .5) {
+        c.trans.dur = .8;
+        len.querySelector('input').value = .8;
+        len.querySelector('output').textContent = '0,8s';
+        if (!choose.told) { choose.told = true; toast('Hai đoạn chồng lên nhau ở chỗ nối nên video ngắn lại một chút.', 4000); }
+      }
+      c.trans.type = id;
+      commit();
+      mark();
+      if (id !== 'none') tryTrans(c); else pause();
+    };
+    const fillList = async () => {
+      const tab = transTab;
+      const box = (id, name) => { const b = el('button', 'fx', { type: 'button', onclick: () => choose(id) }); b.dataset.id = id; b.append(name); return b; };
+      const none = box('none', 'Không');
+      none.prepend(el('span', 'fx-none', { innerHTML: svg('ban') }));
+      const items = Trans.GROUPS.find((x) => x.name === tab).items;
+      const cells = items.map((t) => {
+        const b = box(t.id, t.name);
+        const cv = thumbs.done.get(t.id) || el('canvas', '', { width: 128, height: 128 });
+        b.prepend(cv);
+        return { t, cv };
+      });
+      list.replaceChildren(none, ...cells.map((x) => x.cv.parentElement));
+      list.scrollLeft = 0;
+      mark();
+      const on = list.querySelector('.on');
+      if (on) list.scrollLeft = on.offsetLeft - list.offsetLeft - (list.clientWidth - on.offsetWidth) / 2;
+      const [a, b] = await pair;
+      thumbs.mix ||= Trans.createMixer();
+      // Mỗi khung hình chỉ dựng một ảnh mẫu để thao tác không bị khựng.
+      for (const { t, cv } of cells) {
+        if (thumbs.done.has(t.id)) continue;
+        if (thumbs.key !== key || tab !== transTab || !list.isConnected) return;
+        thumbs.mix(cv.getContext('2d'), 128, 128, a, b, t.id, .4);
+        thumbs.done.set(t.id, cv);
+        await new Promise((ok) => { requestAnimationFrame(ok); });
+      }
+    };
+    const tabs = row(...Trans.GROUPS.map((x) => {
+      const b = el('button', `fx-tab${x.name === transTab ? ' on' : ''}`, { type: 'button', textContent: x.name });
+      b.onclick = () => { transTab = x.name; for (const y of tabs.children) y.classList.toggle('on', y === b); fillList(); };
+      return b;
+    }));
+    requestAnimationFrame(fillList);
+    return [tabs, list, len];
+  }
+
   function filterChips(c) {
     const it = lay.items[P.clips.indexOf(c)];
     const src = srcOf(it);
@@ -1344,11 +1448,10 @@
         .map(([n, k, lo]) => slider(n, (c.adj[k] || 0) * 2, lo, 1, .02, (v) => Math.round(v * 100), (v) => { c.adj[k] = v / 2; }, 0)),
       link('Đưa về ban đầu', () => { c.adj = {}; commit(); drawPanel(); }),
     ]; } },
-    trans: { title: 'Chuyển cảnh sang đoạn sau', build: () => { const c = selClip();
-      if (P.clips.indexOf(c) === P.clips.length - 1) return [el('p', 'note', { textContent: 'Đây là đoạn cuối. Hãy chọn đoạn đứng trước để thêm chuyển cảnh.' })];
-      return [chips(Render.TRANSITIONS, c.trans.type, (id) => { c.trans.type = id; commit(); if (id !== 'none') { T = Math.max(0, lay.items[P.clips.indexOf(c)].end - lay.items[P.clips.indexOf(c)].over / 2); dirty = true; } }),
-        ...(c.trans.type !== 'none' ? [slider('Độ dài', c.trans.dur, .2, 2, .1, (v) => `${dec(v, 1)}s`, (v) => { c.trans.dur = v; }, .5)] : []),
-        ...(P.clips.length > 2 ? [link('Dùng cho mọi chỗ nối', () => { for (const x of P.clips) x.trans = { ...c.trans }; commit(); toast('Đã áp dụng cho mọi chỗ nối.'); })] : [])];
+    trans: { title: 'Chuyển cảnh', build: transPanel, head: () => {
+      const c = selClip();
+      if (P.clips.length < 3 || P.clips.indexOf(c) === P.clips.length - 1) return null;
+      return link('Áp dụng hết', () => { for (const x of P.clips) x.trans = { ...c.trans }; commit(); toast(c.trans.type === 'none' ? 'Đã bỏ chuyển cảnh ở mọi chỗ nối.' : `Đã dùng ${Trans.name(c.trans.type)} cho mọi chỗ nối.`); });
     } },
     zoom: { title: 'Phóng to, dời khung', build: () => { const c = selClip(); const m = media.get(c.media); const f = Render.frameSize(P.ratio, 720);
       const w = c.rot % 180 ? m.h : m.w; const h = c.rot % 180 ? m.w : m.h;
@@ -1382,7 +1485,7 @@
     ]; } },
   };
   function openPanel(p) { pause(); closeOrder(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
-  function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
+  function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelHead').replaceChildren(...[panel.head?.()].filter(Boolean)); $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
   function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
 
   /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
