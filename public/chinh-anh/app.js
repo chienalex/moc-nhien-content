@@ -83,9 +83,9 @@
     return { sc, fit, w: src.width, h: src.height, ox: vw / 2 - (src.width * sc) / 2 + S.view.x, oy: vh / 2 - (src.height * sc) / 2 + S.view.y };
   }
   /* Dấu chìm "mocnhienads": hiện ngay trên ảnh khi chỉnh và được đóng vào ảnh khi lưu. */
-  const WM_TEXT = 'mocnhienads', WM_KEY = 'mocnhien.wm';
+  // Mặc định luôn bật: mỗi lần mở app hoặc thêm ảnh mới đều có dấu chìm (chỉ tắt cho ảnh đang chỉnh).
+  const WM_TEXT = 'mocnhienads';
   let wmEnabled = true;
-  try { wmEnabled = localStorage.getItem(WM_KEY) !== '0'; } catch (e) { /* không có bộ nhớ */ }
   function paintWM(ctx, x, y, w, h) {
     const short = Math.min(w, h);
     const size = Math.max(9, short * 0.042), pad = short * 0.03;
@@ -246,6 +246,7 @@
     S.originalCanvas.width = data.width; S.originalCanvas.height = data.height;
     ctxOf(S.originalCanvas).putImageData(data, 0, 0);
     S.history = []; S.future = []; S.dirty = dirty;
+    wmEnabled = true; $('#wmOn').checked = true; // ảnh mới: bật lại dấu chìm
     setBase(data);
     resetView();
     document.body.classList.add('has-image');
@@ -1392,7 +1393,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.1';
+  const APP_VER = '3.2';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1999,7 +2000,6 @@
   }
   wmBox.addEventListener('change', async () => {
     wmEnabled = wmBox.checked; draw();
-    try { localStorage.setItem(WM_KEY, wmBox.checked ? '1' : '0'); } catch (e) { /* bỏ qua */ }
     if (!saved || !S.base) return;
     const blob = await buildBlob();
     if (blob) { saved = { ...saved, blob, file: new File([blob], saved.name, { type: 'image/jpeg' }) }; showInfo(); }
@@ -2090,7 +2090,15 @@
   }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.AndroidBridge) {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
+    // Có bản mới: chưa mở ảnh thì tự tải lại; đang chỉnh thì nhắc lưu trước.
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      if (!S.base) location.reload();
+      else toast('Đã có bản mới của app · lưu ảnh rồi tải lại trang để cập nhật', 6000);
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
       if (!navigator.serviceWorker.controller) {
         const sw = reg.installing || reg.waiting;
         if (sw) sw.addEventListener('statechange', () => { if (sw.state === 'activated') toast('App đã sẵn sàng dùng offline'); });
