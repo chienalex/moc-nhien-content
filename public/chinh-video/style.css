@@ -27,9 +27,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .btn-primary.big { min-height: 54px; padding: 0 30px; font-size: 17px; }
 .btn-ghost { background: none; border: 1px solid var(--line); }
 
-.top { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 4px) 12px 4px; }
-.top-mid { flex: 1; display: flex; justify-content: center; gap: 4px; }
-body:not(.has) .top, body:not(.has) #editor, body:not(.has) #tools { display: none; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(env(safe-area-inset-top) + 4px) 12px 4px 4px; }
+.top-new { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: 999px; font-size: 14.5px; }
+body:not(.has) .top, body:not(.has) .transport, body:not(.has) #dock { display: none; }
 
 #stage { position: relative; flex: 1; min-height: 0; background: #0c100d; }
 #view { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
@@ -45,19 +45,27 @@ body.has #empty { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 6; padding: 9px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; text-align: center; pointer-events: none; }
 
-/* Dòng thời gian */
-#editor { background: var(--surface); border-top: 1px solid var(--line); }
-.transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; }
-#time { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-soft); }
-.play svg { fill: currentColor; width: 26px; height: 26px; }
-.zoom { text-align: right; }
-.tl-wrap { position: relative; }
-#tl { overflow: auto; height: 158px; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+/* Hàng phát */
+.transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 8px; background: var(--surface); }
+.play svg { fill: currentColor; width: 28px; height: 28px; }
+.end { text-align: right; }
+
+/* Khối dưới: công cụ và dòng thời gian. Bảng công cụ phủ lên trên nên khung xem không đổi cỡ. */
+#dock { position: relative; flex: none; height: calc(276px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--surface); }
+#dockMain { display: flex; flex-direction: column; height: 100%; }
+.tl-wrap { position: relative; flex: 1; min-height: 0; }
+#tl { overflow: auto; height: 100%; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 #tl::-webkit-scrollbar { display: none; }
 #tlIn { position: relative; min-height: 100%; }
-.playhead { position: absolute; left: 50%; top: 14px; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); border-radius: 2px; pointer-events: none; z-index: 4; }
-.tick { position: absolute; top: 0; font-size: 11px; line-height: 16px; color: var(--text-soft); transform: translateX(-50%); font-variant-numeric: tabular-nums; pointer-events: none; }
-.clip { position: absolute; top: 18px; height: 54px; border-radius: 6px; overflow: hidden; background: var(--surface-2); padding: 0; border: 0; }
+.playhead { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--text); border-radius: 3px; pointer-events: none; z-index: 4; }
+.times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 36px; padding: 0 14px 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-soft); }
+.times button { width: 44px; height: 36px; display: inline-grid; place-items: center; background: none; border: 0; }
+.times svg { width: 17px; height: 17px; }
+#time { color: var(--text); font-weight: 600; }
+.mute { position: absolute; top: 8px; width: 72px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0; background: none; border: 0; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
+.mute.on { color: var(--clay-hi); }
+.tick { position: absolute; top: 66px; font-size: 11px; line-height: 16px; color: var(--text-soft); transform: translateX(-50%); font-variant-numeric: tabular-nums; pointer-events: none; }
+.clip { position: absolute; top: 8px; height: 54px; border-radius: 6px; overflow: hidden; background: var(--surface-2); padding: 0; border: 0; }
 .clip .strip { position: absolute; inset: 0; display: flex; pointer-events: none; }
 .clip img { height: 54px; flex: none; object-fit: cover; }
 .clip .tag { position: absolute; left: 4px; max-width: calc(100% - 8px); overflow: hidden; white-space: nowrap; bottom: 4px; padding: 0 6px; border-radius: 6px; background: rgb(0 0 0 / .65); font-size: 11px; line-height: 17px; pointer-events: none; }
@@ -68,7 +76,7 @@ body.has #empty { display: none; }
 .hd::after { content: ""; position: absolute; top: calc(50% - 8px); height: 16px; width: 2px; background: #1a120c; border-radius: 2px; }
 .hd.l { left: -24px; } .hd.l::before { right: 4px; border-radius: 6px 0 0 6px; } .hd.l::after { right: 10px; }
 .hd.r { right: -24px; } .hd.r::before { left: 4px; border-radius: 0 6px 6px 0; } .hd.r::after { left: 10px; }
-.joint { position: absolute; top: 31px; width: 28px; height: 28px; margin-left: -14px; display: grid; place-items: center; background: var(--text); color: #1a221c; border: 0; border-radius: 8px; z-index: 1; padding: 0; }
+.joint { position: absolute; top: 21px; width: 28px; height: 28px; margin-left: -14px; display: grid; place-items: center; background: var(--text); color: #1a221c; border: 0; border-radius: 8px; z-index: 1; padding: 0; }
 .joint::before { content: ""; position: absolute; inset: -8px; }
 .joint.has-tr { background: var(--clay-hi); }
 .joint svg { width: 16px; height: 16px; }
@@ -77,21 +85,23 @@ body.has #empty { display: none; }
 .bar svg { width: 15px; height: 15px; }
 .bar.image { background: #8a5a2e; } .bar.audio { background: #2b6a73; }
 .bar.on { box-shadow: 0 0 0 2px var(--clay-hi); z-index: 2; touch-action: none; }
-#btnAdd { position: absolute; right: 10px; top: 23px; z-index: 5; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 0; background: var(--text); color: #1a221c; box-shadow: 0 2px 10px rgb(0 0 0 / .5); }
+#btnAdd { position: absolute; left: 12px; top: 13px; z-index: 5; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 0; background: var(--clay); color: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .45); }
 
 /* Thanh công cụ */
 .scroller { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .scroller::-webkit-scrollbar { display: none; }
-#tools { background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px); min-height: 72px; }
-.tool { flex: none; min-width: 68px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; background: none; border: 0; border-radius: 10px; font-size: 12.5px; white-space: nowrap; }
+#tools { flex: none; padding: 4px 6px 6px; }
+.tool { flex: none; min-width: 74px; min-height: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 7px; background: none; border: 0; border-radius: 12px; font-size: 13px; color: var(--text-soft); white-space: nowrap; }
+.tool svg { width: 27px; height: 27px; color: var(--text); }
+.tool.danger svg { color: inherit; }
 .tool:active { background: var(--surface-2); }
 .tool.danger { color: #f0a08c; }
-.tool.back { min-width: 48px; background: var(--surface-2); }
+.tool.back { min-width: 56px; background: var(--surface-2); }
 
-#panel { background: var(--surface); border-top: 1px solid var(--line); padding: 10px 0 env(safe-area-inset-bottom); }
-#panelBody { display: grid; gap: 10px; min-height: 84px; align-content: center; max-height: 38vh; overflow-y: auto; }
+#panel { position: absolute; inset: 0 0 env(safe-area-inset-bottom); z-index: 8; display: flex; flex-direction: column; background: var(--surface); }
+#panelBody { flex: 1; min-height: 0; display: grid; gap: 10px; align-content: safe center; overflow-y: auto; padding-bottom: 10px; }
 #panelBody > .scroller { padding: 0 12px; }
-.panel-foot { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 0 12px; }
+.panel-head { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 2px 8px; border-bottom: 1px solid var(--line); }
 #panelTitle { grid-column: 2; text-align: center; font-weight: 600; font-size: 14px; }
 .ok { grid-column: 3; color: var(--clay-hi); }
 .slider { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 10px; padding: 0 16px; font-size: 13.5px; }
@@ -135,10 +145,13 @@ progress { width: 100%; height: 10px; accent-color: var(--clay-hi); margin-botto
 
 @media (min-width: 900px) {
   #tools { justify-content: center; }
-  #panelBody { max-width: 760px; margin-inline: auto; width: 100%; }
-  #tl { height: 190px; }
+  #panelBody { width: 100%; max-width: 760px; margin-inline: auto; }
 }
-@media (max-height: 640px) { #tl { height: 118px; } }
+@media (max-height: 640px) { #dock { height: calc(214px + env(safe-area-inset-bottom)); } }
+
+/* Xem toàn màn hình */
+body.full .top, body.full #dock { display: none; }
+body.full .transport { padding-bottom: env(safe-area-inset-bottom); }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .note { margin: 0; padding: 0 24px; text-align: center; color: var(--text-soft); }
 
@@ -172,3 +185,4 @@ progress { width: 100%; height: 10px; accent-color: var(--clay-hi); margin-botto
 #gPicked:not(:empty) { margin-top: 10px; }
 #gPicked .g-it { flex: none; width: 56px; border-radius: 8px; }
 #gPicked .g-it::after { content: "×"; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: 0; inset: 2px 2px auto auto; border-radius: 10px; background: rgb(0 0 0 / .7); color: #fff; font-size: 15px; line-height: 19px; text-align: center; }
+.emoji { flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: var(--surface-2); font-size: 28px; line-height: 1; }

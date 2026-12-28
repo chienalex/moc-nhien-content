@@ -5,6 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
+    full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -15,7 +16,9 @@
     font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', align: 'M12 3v18M6 7h12v4H6zM8 14h8v4H8z', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
-  for (const [id, n] of Object.entries({ btnNew: 'file', btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
+  for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
+
+  document.querySelector('#btnNew .ic').innerHTML = svg('file');
 
   const el = (tag, cls, props) => { const e = document.createElement(tag); if (cls) e.className = cls; return Object.assign(e, props); };
   const fmt = (t) => { const x = Math.floor(t * 10 + 1e-6); return `${Math.floor(x / 600)}:${String(Math.floor(x / 10) % 60).padStart(2, '0')},${x % 10}`; };
@@ -342,7 +345,6 @@
 
   function play() {
     if (!P.clips.length || playing) return;
-    closePanel();
     startAudio();
     if (T >= lay.total - .05) T = 0;
     const vis = Render.visibleAt(lay, T);
@@ -601,7 +603,8 @@
     if (!playing) settle();
     syncTunes();
     if (!dirty) return;
-    $('time').textContent = `${fmt(T)} / ${fmt(lay.total)}`;
+    $('time').textContent = fmt(T);
+    $('total').textContent = fmt(lay.total);
     // Video đang tua: giữ khung hình cũ thay vì chớp đen (tối đa 1,5 giây).
     if (Render.visibleAt(lay, Math.min(T, lay.total - .001)).every(srcOf)) waitFrom = 0;
     else { waitFrom ||= now; if (now - waitFrom < 1500) return; }
@@ -621,6 +624,22 @@
   for (const ev of ['pointerdown', 'wheel']) tl.addEventListener(ev, pause, { passive: true });
   // Chuột: lăn dọc cũng chạy dòng thời gian.
   tl.addEventListener('wheel', (e) => { if (!e.deltaX && tl.scrollHeight <= tl.clientHeight) tl.scrollLeft += e.deltaY; }, { passive: true });
+
+  // Chụm hai ngón trên dòng thời gian để phóng to, thu nhỏ.
+  let pinch = null;
+  const gap = (e) => Math.abs(e.touches[0].clientX - e.touches[1].clientX) + 20;
+  tl.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && !gripping) { gripping = true; pinch = { d: gap(e), pps }; } }, { passive: true });
+  tl.addEventListener('touchmove', (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    pps = clamp(pinch.pps * gap(e) / pinch.d, 6, 300);
+    if (pinch.wait) return;
+    pinch.wait = true;
+    requestAnimationFrame(() => { drawTimeline(); tl.scrollLeft = T * pps; if (pinch) pinch.wait = false; });
+  }, { passive: false });
+  const unpinch = (e) => { if (pinch && e.touches.length < 2) { pinch = null; drawTimeline(); tl.scrollLeft = T * pps; gripping = false; dirty = true; } };
+  tl.addEventListener('touchend', unpinch);
+  tl.addEventListener('touchcancel', unpinch);
 
   /* ---------- Vẽ dòng thời gian ---------- */
   let shift = null; // khi kéo mép trái: {i, px} để mép đi theo ngón tay
@@ -683,7 +702,17 @@
         frag.append(j);
       }
     });
-    let y = 80;
+    const vids = P.clips.filter((c) => media.get(c.media).kind === 'video');
+    if (vids.length) {
+      const off = vids.every((c) => !c.vol);
+      const b = el('button', `mute${off ? ' on' : ''}`, { type: 'button', innerHTML: svg(off ? 'mute' : 'volume') });
+      b.append(off ? 'Bật tiếng' : 'Tắt tiếng');
+      b.style.left = `${half - 104 + (shift && shift.i === 0 ? shift.px : 0)}px`;
+      // Nhớ mức âm lượng cũ của từng đoạn để bật lại đúng như trước.
+      b.onclick = () => { for (const c of vids) if (off) { c.vol = c.volWas || 1; } else { if (c.vol) c.volWas = c.vol; c.vol = 0; } commit(); };
+      frag.append(b);
+    }
+    let y = 88;
     const rows = (list, type, range, label, icon) => {
       const k = lanes(list.map(range));
       list.forEach((o, i) => {
@@ -707,7 +736,7 @@
     box.replaceChildren(frag);
     // Các lớp nằm dưới cùng: tự cuộn để thấy lớp đang chọn.
     const act = box.querySelector('.bar.on');
-    if (act && !gripping) { const top = parseFloat(act.style.top); if (top + 34 > tl.scrollTop + tl.clientHeight || top < tl.scrollTop) tl.scrollTop = Math.max(0, top - 80); }
+    if (act && !gripping) { const top = parseFloat(act.style.top); if (top + 34 > tl.scrollTop + tl.clientHeight || top < tl.scrollTop) tl.scrollTop = Math.max(0, top + 40 - tl.clientHeight); }
   }
 
   /** Điểm bắt dính khi kéo: đầu/cuối các đoạn và vạch giữa. */
@@ -982,9 +1011,10 @@
     const open = (k) => () => openPanel(Panels[k]);
     if (!o) {
       return [
-        ['ratio', 'Khung hình', open('ratio')], ['music', 'Nhạc', () => $('fileAudio').click()], ['text', 'Chữ', () => editText(null)],
-        ['tag', 'Nhãn bán hàng', open('labels')], ['image', 'Logo, ảnh', () => $('fileLogo').click()], ['filter', 'Bộ lọc', () => { selAt(); openPanel(Panels.filter); }],
-        ['split', 'Tách', split], ['speed', 'Tốc độ', () => { selAt(); openPanel(speedOrTime()); }], ['volume', 'Âm lượng', () => { selAt(); openPanel(Panels.volume); }],
+        ['ratio', 'Khung hình', open('ratio')], ['music', 'Âm thanh', () => $('fileAudio').click()], ['smile', 'Nhãn dán', open('labels')], ['text', 'Chữ', () => editText(null)],
+        ['image', 'Logo, ảnh', () => $('fileLogo').click()], ['filter', 'Bộ lọc', () => { selAt(); openPanel(Panels.filter); }],
+        ['trans', 'Chuyển cảnh', () => { selAt(); const i = P.clips.indexOf(selClip()); if (i && i === P.clips.length - 1) { sel = { type: 'clip', id: P.clips[i - 1].id }; refresh(); } openPanel(Panels.trans); }],
+        ['split', 'Tách', split], ['adjust', 'Chỉnh màu', () => { selAt(); openPanel(Panels.adjust); }], ['speed', 'Tốc độ', () => { selAt(); openPanel(speedOrTime()); }], ['volume', 'Âm lượng', () => { selAt(); openPanel(Panels.volume); }],
       ];
     }
     if (sel.type === 'clip') {
@@ -1089,10 +1119,10 @@
       chips([{ id: 'blur', name: 'Nền mờ' }, { id: 'color', name: 'Nền màu' }], P.bg.type, (id) => { P.bg.type = id; commit(); }),
       ...(P.bg.type === 'color' ? [palette(P.bg.color, (c) => { P.bg.color = c; })] : []),
     ] },
-    labels: { title: 'Nhãn bán hàng', build: () => [row(...LABELS.map(([t, color]) => {
+    labels: { title: 'Nhãn dán', build: () => [row(...LABELS.map(([t, color]) => {
       const b = el('button', 'chip', { type: 'button', textContent: t, onclick: () => addLayer({ type: 'text', text: t, size: .075, font: 'Be Vietnam Pro', color, style: 'box', anim: 'zoom', y: .2 }) });
       return b;
-    }))] },
+    })), row(...['👍', '❤️', '🔥', '⭐', '🎁', '📞', '✅', '👉', '👇', '🎉', '💯', '😍', '🙏', '🚚'].map((t) => el('button', 'emoji', { type: 'button', textContent: t, onclick: () => addLayer({ type: 'text', text: t, size: .18, font: 'Be Vietnam Pro', color: '#ffffff', style: 'plain', anim: 'zoom', y: .35 }) })))] },
     speed: { title: 'Tốc độ', build: () => { const c = selClip(); return [
       chips([.5, .75, 1, 1.25, 1.5, 2, 3].map((v) => ({ id: v, name: `${dec(v)}x` })), c.speed, (v) => { c.speed = v; commit(); }),
       slider('Tùy chỉnh', c.speed, .25, 4, .05, (v) => `${dec(v)}x`, (v) => { c.speed = v; }, 1),
@@ -1153,9 +1183,9 @@
       slider('Xoay', Math.round(l.rot * 180 / Math.PI), -180, 180, 1, (v) => `${v}°`, (v) => { l.rot = Math.abs(v) <= 3 ? 0 : v * Math.PI / 180; flash(l); }, 0),
     ]; } },
   };
-  function openPanel(p) { pause(); panel = p; $('panel').hidden = false; drawPanel(); $('tools').hidden = true; }
+  function openPanel(p) { pause(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
   function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
-  function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('tools').hidden = false; }
+  function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
 
   /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
   const APK = window.AndroidBridge || null;
@@ -1246,6 +1276,9 @@
   $('btnPick').onclick = $('btnAdd').onclick = pickMedia;
   for (const [id, fn] of [['fileMedia', (f) => addMedia(f)], ['fileAudio', (f) => addAudio(f[0])], ['fileLogo', (f) => addLogo(f[0])]]) $(id).onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; fn(f); };
   $('btnPlay').onclick = () => (playing ? pause() : play());
+  const isFull = () => document.body.classList.contains('full');
+  const full = (on) => { document.body.classList.toggle('full', on); $('btnFull').setAttribute('aria-label', on ? 'Thu lại' : 'Xem toàn màn hình'); resizeView(); };
+  $('btnFull').onclick = () => { if (!isFull()) { closePanel(); sel = null; refresh(); } full(!isFull()); };
   $('btnUndo').onclick = () => travel(-1);
   $('btnRedo').onclick = () => travel(1);
   $('btnDone').onclick = () => { closePanel(); drawTools(); };
@@ -1270,10 +1303,10 @@
   window.addEventListener('keydown', (e) => {
     if (!P.clips.length || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const mod = e.ctrlKey || e.metaKey;
-    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') select(null);
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
   });
   /** Nút Quay lại của Android (khi đóng gói APK). */
-  window.__back = () => { const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } return false; };
+  window.__back = () => { const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
   let installEvt = null;

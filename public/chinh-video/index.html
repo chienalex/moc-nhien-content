@@ -19,11 +19,7 @@
 </head>
 <body>
   <header class="top">
-    <button id="btnNew" class="icon-btn" type="button" aria-label="Tạo dự án mới"></button>
-    <div class="top-mid">
-      <button id="btnUndo" class="icon-btn" type="button" aria-label="Hoàn tác" disabled></button>
-      <button id="btnRedo" class="icon-btn" type="button" aria-label="Làm lại" disabled></button>
-    </div>
+    <button id="btnNew" class="top-new" type="button"><span class="ic"></span>Dự án mới</button>
     <button id="btnExport" class="btn-primary" type="button">Xuất video</button>
   </header>
 
@@ -41,27 +37,37 @@
     <div id="toast" role="status" hidden></div>
   </main>
 
-  <section id="editor" aria-label="Dòng thời gian">
-    <div class="transport">
-      <span id="time">0:00,0 / 0:00,0</span>
-      <button id="btnPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
-      <span class="zoom">
-        <button id="btnZoomOut" class="icon-btn" type="button" aria-label="Thu nhỏ dòng thời gian"></button>
-        <button id="btnZoomIn" class="icon-btn" type="button" aria-label="Phóng to dòng thời gian"></button>
-      </span>
-    </div>
-    <div class="tl-wrap">
-      <div id="tl"><div id="tlIn"></div></div>
-      <div class="playhead" aria-hidden="true"></div>
-      <button id="btnAdd" type="button" aria-label="Thêm video hoặc ảnh"></button>
-    </div>
-  </section>
+  <div class="transport">
+    <span>
+      <button id="btnUndo" class="icon-btn" type="button" aria-label="Hoàn tác" disabled></button>
+      <button id="btnRedo" class="icon-btn" type="button" aria-label="Làm lại" disabled></button>
+    </span>
+    <button id="btnPlay" class="icon-btn play" type="button" aria-label="Phát"></button>
+    <span class="end"><button id="btnFull" class="icon-btn" type="button" aria-label="Xem toàn màn hình"></button></span>
+  </div>
 
-  <section id="panel" aria-label="Công cụ đang dùng" hidden>
-    <div id="panelBody"></div>
-    <div class="panel-foot"><span id="panelTitle"></span><button id="btnDone" class="icon-btn ok" type="button" aria-label="Xong"></button></div>
-  </section>
-  <nav id="tools" class="scroller" aria-label="Công cụ"></nav>
+  <div id="dock">
+    <div id="dockMain">
+      <nav id="tools" class="scroller" aria-label="Công cụ"></nav>
+      <section class="tl-wrap" aria-label="Dòng thời gian">
+        <div id="tl"><div id="tlIn"></div></div>
+        <div class="playhead" aria-hidden="true"></div>
+        <button id="btnAdd" type="button" aria-label="Thêm video hoặc ảnh"></button>
+      </section>
+      <div class="times">
+        <span>
+          <button id="btnZoomOut" type="button" aria-label="Thu nhỏ dòng thời gian"></button>
+          <button id="btnZoomIn" type="button" aria-label="Phóng to dòng thời gian"></button>
+        </span>
+        <span id="time">0:00,0</span>
+        <span id="total" class="end">0:00,0</span>
+      </div>
+    </div>
+    <section id="panel" aria-label="Công cụ đang dùng" hidden>
+      <div class="panel-head"><span id="panelTitle"></span><button id="btnDone" class="icon-btn ok" type="button" aria-label="Xong"></button></div>
+      <div id="panelBody"></div>
+    </section>
+  </div>
 
   <input id="fileMedia" type="file" accept="video/*,image/*" multiple hidden>
   <input id="fileAudio" type="file" accept="audio/*,video/*" hidden>
