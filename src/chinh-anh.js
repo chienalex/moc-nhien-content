@@ -77,6 +77,7 @@ const faqs = [
   { q: 'Ảnh của tôi có bị gửi đi đâu không?', a: 'Không. Toàn bộ việc chỉnh sửa, kể cả nhận diện dáng người, chạy ngay trên điện thoại của bạn. Bản APK còn không có quyền truy cập Internet.' },
   { q: 'Chỉnh dáng tự động hoạt động thế nào?', a: 'App nhận diện vị trí vai, eo, hông, chân, tay và các điểm trên khuôn mặt, rồi co giãn đúng vùng đó khi bạn kéo thanh trượt. Ảnh thấy rõ toàn thân hoặc khuôn mặt sẽ cho kết quả tốt nhất. Lần đầu dùng cần chờ vài giây để tải bộ nhận diện.' },
   { q: 'Bỏ dấu chìm mocnhienads được không?', a: 'Được. Bấm nút "Dấu chìm" ở góc trên ảnh, app mở trang mocnhienads.com. Xem xong quay lại app là dấu chìm được tắt, ảnh đang chỉnh vẫn giữ nguyên. Lần sau mở app hoặc thêm ảnh mới, dấu chìm sẽ tự bật lại.' },
+  { q: 'Đang chỉnh dở thoát app có mất ảnh không?', a: 'Không. App tự lưu ảnh đang chỉnh vào mục Bản nháp ngay trên máy sau mỗi thao tác. Mở lại app, chọn ảnh trong Bản nháp để chỉnh tiếp. Bản nháp chỉ nằm trên máy của bạn, không tải lên mạng.' },
   { q: 'Cập nhật app bản mới thế nào?', a: 'Vào lại trang này, tải file APK mới và cài đè lên bản cũ. Ảnh và logo đã lưu vẫn còn nguyên. Số phiên bản hiện ở màn hình đầu của app.' },
 ];
 
