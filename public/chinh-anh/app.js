@@ -97,6 +97,14 @@
     ctx.fillText(WM_TEXT, x + w - pad, y + h - pad);
     ctx.restore();
   }
+  function setWM(on, say) {
+    wmEnabled = on;
+    $('#wmOn').checked = on;
+    const b = $('#btnWM'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    draw();
+    if (say) toast(on ? 'Đã bật dấu chìm mocnhienads' : 'Đã tắt dấu chìm · ảnh lưu ra không có dấu');
+  }
+  $('#btnWM').addEventListener('click', () => setWM(!wmEnabled, true));
   if (document.fonts) document.fonts.load('800 20px "Be Vietnam Pro"').then(() => draw()).catch(() => {});
 
   let drawQueued = false;
@@ -246,7 +254,7 @@
     S.originalCanvas.width = data.width; S.originalCanvas.height = data.height;
     ctxOf(S.originalCanvas).putImageData(data, 0, 0);
     S.history = []; S.future = []; S.dirty = dirty;
-    wmEnabled = true; $('#wmOn').checked = true; // ảnh mới: bật lại dấu chìm
+    setWM(true); // ảnh mới: bật lại dấu chìm
     setBase(data);
     resetView();
     document.body.classList.add('has-image');
@@ -1393,7 +1401,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.2';
+  const APP_VER = '3.3';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1999,7 +2007,7 @@
     return new Promise((r) => src.toBlob(r, 'image/jpeg', 0.92));
   }
   wmBox.addEventListener('change', async () => {
-    wmEnabled = wmBox.checked; draw();
+    setWM(wmBox.checked);
     if (!saved || !S.base) return;
     const blob = await buildBlob();
     if (blob) { saved = { ...saved, blob, file: new File([blob], saved.name, { type: 'image/jpeg' }) }; showInfo(); }

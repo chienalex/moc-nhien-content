@@ -87,6 +87,13 @@ body.has-image #empty { display: none; }
 #empty .tip[hidden], #btnInstall[hidden] { display: none; }
 .home-btn { text-decoration: none; color: inherit; display: inline-grid; place-items: center; }
 .home-label { display: none; }
+.wm-btn { position: absolute; top: 10px; right: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(18,24,19,.82); backdrop-filter: blur(6px); color: var(--text-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.wm-btn .wm-dot { width: 26px; height: 15px; border-radius: 999px; background: #3a4640; position: relative; transition: background .2s; flex: none; }
+.wm-btn .wm-dot::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #cfd6d2; transition: transform .2s; }
+.wm-btn.on { color: var(--text); border-color: var(--clay, #c8743d); }
+.wm-btn.on .wm-dot { background: var(--clay, #c8743d); }
+.wm-btn.on .wm-dot::after { transform: translateX(11px); background: #fff; }
+body:not(.has-image) .wm-btn { display: none; }
 .wm-toggle { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 15px; cursor: pointer; }
 .wm-toggle input { width: 22px; height: 22px; accent-color: var(--clay); margin: 0; }
 @media (min-width: 700px) {
