@@ -1,4 +1,4 @@
-// Nội dung trang giới thiệu app chỉnh sửa ảnh trên điện thoại (Mộc Nhiên Ads).
+// Nội dung trang giới thiệu app chỉnh sửa ảnh trên điện thoại (Chỉnh Sửa Ảnh).
 const fs = require('fs');
 const path = require('path');
 
@@ -67,7 +67,7 @@ const installSteps = [
   { title: 'Tải file APK', text: 'Bấm nút "Tải app cho Android" bằng trình duyệt Chrome trên điện thoại.' },
   { title: 'Mở file vừa tải', text: 'Kéo thanh thông báo xuống hoặc vào mục Tệp đã tải, chạm vào file MocNhienAds.' },
   { title: 'Cho phép cài đặt', text: 'Nếu máy hỏi, chọn Cài đặt → cho phép Chrome cài ứng dụng không rõ nguồn gốc.' },
-  { title: 'Mở app và chỉnh ảnh', text: 'Biểu tượng Mộc Nhiên Ads hiện trên màn hình chính. Ảnh lưu vào album MocNhienAds.' },
+  { title: 'Mở app và chỉnh ảnh', text: 'Biểu tượng Chỉnh Sửa Ảnh hiện trên màn hình chính. Ảnh lưu vào album MocNhienAds.' },
 ];
 
 const faqs = [
