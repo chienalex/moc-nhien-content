@@ -85,6 +85,16 @@ body.has-image #empty { display: none; }
 #empty p { margin: 0; color: var(--text-soft); max-width: 340px; }
 #empty .tip { font-size: 13px; }
 #empty .tip[hidden], #btnInstall[hidden] { display: none; }
+.home-btn { text-decoration: none; color: inherit; display: inline-grid; place-items: center; }
+.home-label { display: none; }
+.wm-toggle { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; font-size: 15px; cursor: pointer; }
+.wm-toggle input { width: 22px; height: 22px; accent-color: var(--clay); margin: 0; }
+@media (min-width: 700px) {
+  .home-btn { width: auto; display: inline-flex; gap: 8px; padding: 0 16px 0 12px; border: 1px solid var(--line); background: var(--surface); }
+  .home-btn:hover { border-color: var(--clay); }
+  .home-label { display: inline; font-weight: 600; font-size: 15px; white-space: nowrap; }
+}
+.home-link { margin-top: 6px; color: var(--clay-hi); font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; padding: 10px 6px; }
 
 #busy {
   position: absolute; inset: 0;

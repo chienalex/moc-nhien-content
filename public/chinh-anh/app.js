@@ -82,6 +82,23 @@
     const sc = fit * S.view.z;
     return { sc, fit, w: src.width, h: src.height, ox: vw / 2 - (src.width * sc) / 2 + S.view.x, oy: vh / 2 - (src.height * sc) / 2 + S.view.y };
   }
+  /* Dấu chìm "mocnhienads": hiện ngay trên ảnh khi chỉnh và được đóng vào ảnh khi lưu. */
+  // Mặc định luôn bật: mỗi lần mở app hoặc thêm ảnh mới đều có dấu chìm (chỉ tắt cho ảnh đang chỉnh).
+  const WM_TEXT = 'mocnhienads';
+  let wmEnabled = true;
+  function paintWM(ctx, x, y, w, h) {
+    const short = Math.min(w, h);
+    const size = Math.max(9, short * 0.042), pad = short * 0.03;
+    ctx.save();
+    ctx.font = `800 ${size}px "Be Vietnam Pro", system-ui, sans-serif`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = size * 0.25; ctx.shadowOffsetY = size * 0.04;
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.fillText(WM_TEXT, x + w - pad, y + h - pad);
+    ctx.restore();
+  }
+  if (document.fonts) document.fonts.load('800 20px "Be Vietnam Pro"').then(() => draw()).catch(() => {});
+
   let drawQueued = false;
   function draw(now) {
     if (now === true) { drawQueued = false; render(); return; }
@@ -99,6 +116,7 @@
     vctx.imageSmoothingEnabled = true;
     vctx.imageSmoothingQuality = 'high';
     vctx.drawImage(src, m.ox, m.oy, m.w * m.sc, m.h * m.sc);
+    if (wmEnabled && !S.comparing && !(S.tool && S.tool.noWM)) paintWM(vctx, m.ox, m.oy, m.w * m.sc, m.h * m.sc);
     if (!S.comparing && S.tool && S.tool.drawOverlay) S.tool.drawOverlay(vctx, m);
   }
   function resetView() { S.view = { z: 1, x: 0, y: 0 }; draw(); }
@@ -228,6 +246,7 @@
     S.originalCanvas.width = data.width; S.originalCanvas.height = data.height;
     ctxOf(S.originalCanvas).putImageData(data, 0, 0);
     S.history = []; S.future = []; S.dirty = dirty;
+    wmEnabled = true; $('#wmOn').checked = true; // ảnh mới: bật lại dấu chìm
     setBase(data);
     resetView();
     document.body.classList.add('has-image');
@@ -419,7 +438,7 @@
     }
     let drag = null;
     const tool = {
-      title: 'Cắt & xoay', canvas, zoom: false,
+      title: 'Cắt & xoay', canvas, zoom: false, noWM: true,
       hint: 'Kéo các góc khung để cắt ảnh',
       build(body) {
         const aspects = [
@@ -1374,7 +1393,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.9';
+  const APP_VER = '3.2';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1966,18 +1985,40 @@
 
   const dlg = $('#saveDialog');
   let saved = null;
+  const wmBox = $('#wmOn');
+  wmBox.checked = wmEnabled;
+  function withWatermark(src) {
+    const c = mk(src.width, src.height), x = ctxOf(c);
+    x.drawImage(src, 0, 0);
+    paintWM(x, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function buildBlob() {
+    if (wmBox.checked) { try { await document.fonts.load(`800 20px "Be Vietnam Pro"`); } catch (e) { /* dùng phông dự phòng */ } }
+    const src = wmBox.checked ? withWatermark(S.baseCanvas) : S.baseCanvas;
+    return new Promise((r) => src.toBlob(r, 'image/jpeg', 0.92));
+  }
+  wmBox.addEventListener('change', async () => {
+    wmEnabled = wmBox.checked; draw();
+    if (!saved || !S.base) return;
+    const blob = await buildBlob();
+    if (blob) { saved = { ...saved, blob, file: new File([blob], saved.name, { type: 'image/jpeg' }) }; showInfo(); }
+  });
+  const showInfo = () => {
+    const kb = saved.blob.size / 1024, size = kb < 1024 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`;
+    $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${size} · JPG`;
+  };
   async function save() {
     if (!S.base) { pickFile(); return; }
     if (S.tool) {
       await applyTool();
     }
-    const quality = 0.92;
-    const blob = await work('Đang chuẩn bị ảnh…', () => new Promise((r) => S.baseCanvas.toBlob(r, 'image/jpeg', quality)));
+    const blob = await work('Đang chuẩn bị ảnh…', buildBlob);
     if (!blob) { toast('Không tạo được ảnh, hãy thử lại.'); return; }
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
     const name = `mocnhienads-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
     saved = { blob, name, file: new File([blob], name, { type: 'image/jpeg' }) };
-    $('#saveInfo').textContent = `${S.base.width} × ${S.base.height} px · ${(blob.size / 1024 / 1024).toFixed(1)} MB · JPG`;
+    showInfo();
     const canShare = !!(navigator.canShare && navigator.canShare({ files: [saved.file] }));
     $('#btnShare').hidden = !canShare;
     dlg.showModal();
@@ -2039,8 +2080,25 @@
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (isIOS && !standalone) $('#iosTip').hidden = false;
 
+  // Nút về trang chủ website (chỉ bản web; bản APK không dùng Internet)
+  if (window.AndroidBridge || location.protocol === 'file:') {
+    $('#btnHome').remove(); $('#linkHome').remove();
+  } else {
+    $('#btnHome').addEventListener('click', (e) => {
+      if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Vẫn về trang chủ Mộc Nhiên?')) e.preventDefault();
+    });
+  }
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.AndroidBridge) {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
+    // Có bản mới: chưa mở ảnh thì tự tải lại; đang chỉnh thì nhắc lưu trước.
+    let hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      if (!S.base) location.reload();
+      else toast('Đã có bản mới của app · lưu ảnh rồi tải lại trang để cập nhật', 6000);
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
       if (!navigator.serviceWorker.controller) {
         const sw = reg.installing || reg.waiting;
         if (sw) sw.addEventListener('statechange', () => { if (sw.state === 'activated') toast('App đã sẵn sàng dùng offline'); });

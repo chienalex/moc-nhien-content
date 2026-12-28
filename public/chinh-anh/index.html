@@ -13,11 +13,15 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fonts/fonts.css?v=3.2">
+  <link rel="stylesheet" href="style.css?v=3.2">
 </head>
 <body>
   <header class="top">
+    <a id="btnHome" class="icon-btn home-btn" href="/" aria-label="Về trang chủ Mộc Nhiên">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+      <span class="home-label">Trang chủ Mộc Nhiên</span>
+    </a>
     <button id="btnOpen" class="icon-btn" type="button" aria-label="Mở ảnh khác">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
     </button>
@@ -47,6 +51,7 @@
       <button id="btnCollage" class="btn-ghost" type="button">Ghép nhiều ảnh</button>
       <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
       <p id="appVer" class="tip"></p>
+      <a id="linkHome" class="home-link" href="/">← Về trang chủ Mộc Nhiên</a>
       <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari → <strong>Thêm vào MH chính</strong> để dùng như app, kể cả khi không có mạng.</p>
     </div>
     <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang xử lý…</span></div>
@@ -83,6 +88,7 @@
   <dialog id="saveDialog">
     <h2>Lưu ảnh</h2>
     <p id="saveInfo"></p>
+    <label class="wm-toggle"><input id="wmOn" type="checkbox" checked> Đóng dấu chìm <strong>mocnhienads</strong></label>
     <div class="dlg-actions">
       <button id="btnShare" class="btn-primary" type="button" hidden>Lưu vào Ảnh / Chia sẻ</button>
       <button id="btnDownload" class="btn-primary alt" type="button">Tải về máy</button>
@@ -90,8 +96,8 @@
     </div>
   </dialog>
 
-  <script src="imaging.js"></script>
-  <script src="body.js"></script>
-  <script src="app.js"></script>
+  <script src="imaging.js?v=3.2"></script>
+  <script src="body.js?v=3.2"></script>
+  <script src="app.js?v=3.2"></script>
 </body>
 </html>

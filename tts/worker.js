@@ -10,7 +10,8 @@ ort.env.wasm.wasmPaths = '/giong-doc/may/vendor/';
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 
 const CACHE = 'giong-doc-supertonic-3-int8';
-const GOC = '/tts/model/';
+const GOC = '/giong-doc/may/model/';
+const KHOA = '/tts/model/'; // khoá trong bộ nhớ đệm, giữ nguyên để người dùng cũ không phải tải lại
 const TEP = [
   ['duration_predictor.int8.onnx', 3700147],
   ['text_encoder.int8.onnx', 36416150],
@@ -20,36 +21,59 @@ const TEP = [
   ['voice.bin', 517168],
 ];
 const TONG = TEP.reduce((s, t) => s + t[1], 0);
+const KHUC = 8 * 1024 * 1024, CHO_TOI_DA = 15000; // cỡ mỗi khúc tải; quá 15 giây không có dữ liệu thì tải lại
 const HZ = 44100, KHUNG = 512 * 6, CHIEU = 24 * 6;
 
 let may = null; // các phiên mô hình đã nạp
 let huy = 0;
 
 async function taiTep(ten, co, bao) {
-  const url = GOC + ten;
+  const url = GOC + ten, khoa = KHOA + ten;
   const kho = await caches.open(CACHE).catch(() => null);
-  const co_san = kho && (await kho.match(url));
+  const co_san = kho && (await kho.match(khoa));
   if (co_san) {
     const buf = await co_san.arrayBuffer();
     if (buf.byteLength === co) { bao(co); return buf; }
-    await kho.delete(url);
+    await kho.delete(khoa);
   }
-  const res = await fetch(url);
-  if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { ma: res.status === 404 ? 'chua-cai' : 'mang' });
+  // Tải theo từng khúc và tải tiếp từ chỗ dở: hosting đôi khi treo hoặc cắt ngang lượt tải dài.
   const out = new Uint8Array(co);
-  let n = 0;
-  const doc = res.body.getReader();
-  for (;;) {
-    const { done, value } = await doc.read();
-    if (done) break;
-    if (n + value.length > co) throw Object.assign(new Error('Sai kích thước ' + ten), { ma: 'mang' });
-    out.set(value, n);
-    n += value.length;
-    bao(value.length);
+  let n = 0, hong = 0;
+  while (n < co) {
+    const dau = n, ngat = new AbortController();
+    let hen;
+    const canh = () => { clearTimeout(hen); hen = setTimeout(() => ngat.abort(), CHO_TOI_DA); };
+    try {
+      canh();
+      const res = await fetch(url, {
+        headers: { Range: `bytes=${n}-${Math.min(n + KHUC, co) - 1}` }, cache: 'no-store', signal: ngat.signal,
+      });
+      if (res.status === 404) throw Object.assign(new Error('HTTP 404'), { ma: 'chua-cai' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (res.status !== 206) { bao(-n); n = 0; } // máy chủ trả cả tệp thay vì một khúc
+      const doc = res.body.getReader();
+      for (;;) {
+        const { done, value } = await doc.read();
+        if (done) break;
+        if (n + value.length > co) throw new Error('Sai kích thước ' + ten);
+        out.set(value, n);
+        n += value.length;
+        bao(value.length);
+        canh();
+      }
+      if (n <= dau) throw new Error('Không nhận được dữ liệu ' + ten);
+      hong = 0;
+    } catch (err) {
+      ngat.abort();
+      if (err.ma) throw err;
+      if (++hong > 5) throw Object.assign(err instanceof Error ? err : new Error(String(err)), { ma: 'mang' });
+      await new Promise((r) => setTimeout(r, 500 * hong));
+    } finally {
+      clearTimeout(hen);
+    }
   }
-  if (n !== co) throw Object.assign(new Error('Thiếu dữ liệu ' + ten), { ma: 'mang' });
   // Máy đầy bộ nhớ thì vẫn đọc được, chỉ là lần sau phải tải lại.
-  if (kho) await kho.put(url, new Response(out.slice())).catch(() => {});
+  if (kho) await kho.put(khoa, new Response(out.slice())).catch(() => {});
   return out.buffer;
 }
 
