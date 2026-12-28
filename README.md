@@ -208,7 +208,7 @@ App dựng video chạy ngay trên trình duyệt điện thoại và máy tính
 | Nhóm | Công cụ |
 |---|---|
 | Đoạn video, ảnh | Ghép nhiều video/ảnh · Kéo hai mép để cắt · Tách · Đổi thứ tự · Nhân đôi · Tốc độ 0,25x–4x (giữ nguyên cao độ giọng) · Âm lượng 0–200% · Xoay, lật, phóng to |
-| Hình ảnh | 12 bộ lọc · Chỉnh sáng, tương phản, đậm màu, ấm lạnh… · 84 kiểu chuyển cảnh chia 11 nhóm (`transitions.js`, WebGL) |
+| Hình ảnh | 12 bộ lọc · Chỉnh sáng, tương phản, đậm màu, ấm lạnh… · 84 kiểu chuyển cảnh chia 12 nhóm (`transitions.js`, WebGL) |
 | Khung hình | 9:16, 4:5, 1:1, 3:4, 16:9 · Nền mờ hoặc nền màu |
 | Chữ, nhãn, logo | 6 font tiếng Việt · 5 kiểu (viền, nền, đổ bóng, phát sáng, trơn) · Hiệu ứng xuất hiện · Nhãn bán hàng có sẵn · Chèn logo, ảnh |
 | Nhạc, lồng tiếng | Thêm nhiều file (ghép được file từ trang *Giọng đọc AI*) · Vào từ từ, nhỏ dần cuối |
