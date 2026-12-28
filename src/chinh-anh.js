@@ -60,7 +60,7 @@ const promises = [
   { icon: 'shield', title: 'Ảnh không rời khỏi máy', text: 'Mọi xử lý diễn ra trên điện thoại, không tải ảnh lên máy chủ nào.' },
   { icon: 'clock', title: 'Dùng được khi mất mạng', text: 'Cài một lần, sau đó chỉnh ảnh offline ở bất cứ đâu.' },
   { icon: 'wallet', title: 'Miễn phí', text: 'Không quảng cáo, không đăng ký tài khoản, không giới hạn số ảnh.' },
-  { icon: 'check', title: 'Không dán logo app', text: 'Ảnh lưu ra sạch, chỉ có chữ hay logo do bạn tự chèn.' },
+  { icon: 'check', title: 'Dấu chìm tùy chọn', text: 'Ảnh lưu có chữ mocnhienads mờ ở góc. Muốn ảnh sạch thì bỏ chọn khi lưu.' },
 ];
 
 const installSteps = [
@@ -76,6 +76,7 @@ const faqs = [
   { q: 'Vì sao máy báo "ứng dụng không rõ nguồn gốc"?', a: 'Vì app được tải trực tiếp từ website Mộc Nhiên thay vì CH Play. Đây là cảnh báo chung của Android cho mọi app cài ngoài cửa hàng. App không xin quyền Internet, danh bạ hay vị trí, chỉ dùng quyền lưu ảnh vào thư viện.' },
   { q: 'Ảnh của tôi có bị gửi đi đâu không?', a: 'Không. Toàn bộ việc chỉnh sửa, kể cả nhận diện dáng người, chạy ngay trên điện thoại của bạn. Bản APK còn không có quyền truy cập Internet.' },
   { q: 'Chỉnh dáng tự động hoạt động thế nào?', a: 'App nhận diện vị trí vai, eo, hông, chân, tay và các điểm trên khuôn mặt, rồi co giãn đúng vùng đó khi bạn kéo thanh trượt. Ảnh thấy rõ toàn thân hoặc khuôn mặt sẽ cho kết quả tốt nhất. Lần đầu dùng cần chờ vài giây để tải bộ nhận diện.' },
+  { q: 'Bỏ dấu chìm mocnhienads được không?', a: 'Được. Khi bấm Lưu ảnh, bỏ chọn ô "Đóng dấu chìm mocnhienads" là ảnh lưu ra không có dấu. App nhớ lựa chọn này cho các lần sau.' },
   { q: 'Cập nhật app bản mới thế nào?', a: 'Vào lại trang này, tải file APK mới và cài đè lên bản cũ. Ảnh và logo đã lưu vẫn còn nguyên. Số phiên bản hiện ở màn hình đầu của app.' },
 ];
 
