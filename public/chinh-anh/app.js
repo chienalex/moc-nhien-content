@@ -200,6 +200,7 @@
     S.dirty = true;
     setBase(data);
     updateUndo();
+    scheduleDraft();
   }
   function undo() {
     if (S.tool) { if (S.tool.undo) S.tool.undo(); return; }
@@ -207,12 +208,14 @@
     S.future.push(S.base);
     setBase(S.history.pop());
     updateUndo();
+    scheduleDraft();
   }
   function redo() {
     if (S.tool || !S.future.length) return;
     S.history.push(S.base);
     setBase(S.future.pop());
     updateUndo();
+    scheduleDraft();
   }
   function updateUndo() {
     if (S.tool) {
@@ -261,7 +264,7 @@
 
   async function loadFile(file) {
     if (!file) return;
-    if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Mở ảnh mới?')) return;
+    await flushDraft(); // ảnh đang chỉnh đã nằm trong Bản nháp, không cần hỏi
     await work('Đang mở ảnh…', async () => {
       let bmp;
       try { bmp = await decode(file); } catch (e) { toast('Không đọc được ảnh này. Hãy thử ảnh JPG/PNG khác.'); return; }
@@ -276,10 +279,13 @@
     });
   }
   /** Đặt một ảnh mới làm ảnh gốc (mở ảnh hoặc ghép ảnh). */
-  function setNewImage(data, dirty = true) {
+  function setNewImage(data, dirty = true, draftId = null) {
     S.originalCanvas.width = data.width; S.originalCanvas.height = data.height;
     ctxOf(S.originalCanvas).putImageData(data, 0, 0);
     S.history = []; S.future = []; S.dirty = dirty;
+    S.draftId = draftId || ('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    S.draftHasOrig = !!draftId;
+    if (!draftId) scheduleDraft();
     setWM(true); // ảnh mới: bật lại dấu chìm
     setBase(data);
     resetView();
@@ -1427,7 +1433,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '3.4';
+  const APP_VER = '3.5';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -1652,7 +1658,7 @@
   let collageKeep = null;
   function startCollage() {
     collageKeep = null;
-    if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Bắt đầu ghép ảnh mới?')) return;
+    flushDraft(); // ảnh đang chỉnh đã có trong Bản nháp
     collageInput.value = '';
     collageInput.click();
   }
@@ -2006,8 +2012,134 @@
   const fileInput = $('#file');
   function pickFile() { fileInput.value = ''; fileInput.click(); }
   fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
-  $('#btnOpen').addEventListener('click', pickFile);
   $('#btnPick').addEventListener('click', pickFile);
+
+  /* ---------------- Bản nháp: tự lưu ảnh đang chỉnh vào máy (IndexedDB) ---------------- */
+  const DRAFT_MAX = 30;
+  let draftDB = null, draftTimer = 0, draftChain = Promise.resolve(), draftWarned = false, draftSaving = 0;
+  function openDraftDB() {
+    if (draftDB) return draftDB;
+    draftDB = new Promise((res, rej) => {
+      if (!window.indexedDB) { rej(new Error('Không có IndexedDB')); return; }
+      const rq = indexedDB.open('mocnhien-drafts', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('drafts', { keyPath: 'id' });
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    });
+    draftDB.catch(() => { draftDB = null; });
+    return draftDB;
+  }
+  async function dtx(mode, fn) {
+    const db = await openDraftDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('drafts', mode), st = tx.objectStore('drafts');
+      let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  }
+  const toBlob = (c, q = 0.95) => new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+  function scheduleDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => { draftTimer = 0; queueDraftSave(); }, 600);
+  }
+  function queueDraftSave() {
+    draftSaving++;
+    draftChain = draftChain.then(saveDraftNow).finally(() => { draftSaving--; }).catch((e) => {
+      if (!draftWarned) { draftWarned = true; toast('Không lưu được bản nháp (bộ nhớ đầy?). Hãy xóa bớt bản nháp cũ.', 5000); }
+      console.warn('draft', e);
+    });
+    return draftChain;
+  }
+  function flushDraft() {
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = 0; queueDraftSave(); }
+    return draftChain;
+  }
+  async function saveDraftNow() {
+    if (!S.base || !S.draftId) return;
+    const id = S.draftId, w = S.base.width, h = S.base.height;
+    const img = await toBlob(S.baseCanvas);
+    const ts = Math.min(1, 240 / Math.max(w, h));
+    const thumb = drawScaled(S.baseCanvas, Math.max(1, Math.round(w * ts)), Math.max(1, Math.round(h * ts))).toDataURL('image/jpeg', 0.8);
+    const old = await dtx('readonly', (st) => st.get(id));
+    let orig = old && old.orig;
+    if (!orig) orig = await toBlob(S.originalCanvas);
+    S.draftHasOrig = true;
+    await dtx('readwrite', (st) => st.put({ id, created: (old && old.created) || Date.now(), updated: Date.now(), w, h, img, orig, thumb }));
+    const all = (await dtx('readonly', (st) => st.getAll())) || [];
+    if (all.length > DRAFT_MAX) {
+      all.sort((a, b) => b.updated - a.updated);
+      await dtx('readwrite', (st) => { all.slice(DRAFT_MAX).forEach((d) => st.delete(d.id)); });
+    }
+    renderDrafts();
+  }
+  async function blobToData(blob) {
+    const bmp = await decode(blob);
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+    const c = mk(w, h); ctxOf(c).drawImage(bmp, 0, 0);
+    if (bmp.close) bmp.close();
+    return ctxOf(c).getImageData(0, 0, w, h);
+  }
+  async function openDraft(id) {
+    if (id === S.draftId && S.base) { openDlg.close(); return; }
+    await flushDraft();
+    openDlg.close();
+    await work('Đang mở bản nháp…', async () => {
+      const d = await dtx('readonly', (st) => st.get(id));
+      if (!d) { toast('Không tìm thấy bản nháp này.'); return; }
+      const orig = await blobToData(d.orig), cur = await blobToData(d.img);
+      if (S.tool) closeTool();
+      setNewImage(orig, false, id);
+      S.history = [orig]; // Hoàn tác về ảnh gốc
+      setBase(cur);
+      updateUndo();
+      toast('Đã mở bản nháp · chỉnh tiếp thoải mái');
+    });
+  }
+  async function deleteDraft(id) {
+    if (!confirm('Xóa bản nháp này? Không khôi phục được.')) return;
+    await dtx('readwrite', (st) => st.delete(id));
+    if (id === S.draftId) S.draftHasOrig = false, S.draftId = 'd' + Date.now().toString(36); // ảnh đang mở vẫn chỉnh tiếp như ảnh mới
+    renderDrafts();
+  }
+  const fmtTime = (t) => {
+    const d = new Date(t), now = new Date(), p = (n) => String(n).padStart(2, '0');
+    const hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    if (d.toDateString() === now.toDateString()) return 'Hôm nay ' + hm;
+    const y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return 'Hôm qua ' + hm;
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${hm}`;
+  };
+  async function renderDrafts() {
+    let list = [];
+    try { list = (await dtx('readonly', (st) => st.getAll())) || []; } catch (e) { list = []; }
+    list.sort((a, b) => b.updated - a.updated);
+    for (const box of document.querySelectorAll('.draft-box')) {
+      const grid = box.querySelector('.draft-grid');
+      grid.innerHTML = '';
+      box.hidden = !list.length;
+      const cnt = box.querySelector('.draft-count'); if (cnt) cnt.textContent = list.length ? `(${list.length})` : '';
+      for (const d of list) {
+        const url = typeof d.thumb === 'string' ? d.thumb : ''; // ảnh nhỏ dạng data: (CSP chỉ cho data:)
+        const it = el('div', 'draft' + (d.id === S.draftId && S.base ? ' cur' : ''));
+        const b = el('button', 'draft-open'); b.type = 'button'; b.setAttribute('aria-label', 'Mở bản nháp ' + fmtTime(d.updated));
+        const im = new Image(); im.src = url; im.alt = '';
+        b.append(im, el('span', 'draft-time', d.id === S.draftId && S.base ? 'Đang chỉnh' : fmtTime(d.updated)));
+        b.addEventListener('click', () => openDraft(d.id));
+        const x = el('button', 'draft-del', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Xóa bản nháp');
+        x.addEventListener('click', (e) => { e.stopPropagation(); deleteDraft(d.id); });
+        it.append(b, x); grid.append(it);
+      }
+    }
+  }
+  const openDlg = $('#openDialog');
+  $('#btnOpen').addEventListener('click', async () => { await flushDraft(); await renderDrafts(); openDlg.showModal(); });
+  $('#btnOpenFile').addEventListener('click', () => { openDlg.close(); pickFile(); });
+  $('#btnOpenCollage').addEventListener('click', () => { openDlg.close(); startCollage(); });
+  $('#btnCloseOpen').addEventListener('click', () => openDlg.close());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushDraft(); });
+  window.addEventListener('pagehide', () => flushDraft());
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  renderDrafts();
   $('#btnCollage').addEventListener('click', () => startCollage());
   $('#appVer').textContent = 'Phiên bản ' + APP_VER;
   document.addEventListener('dragover', (e) => e.preventDefault());
@@ -2102,7 +2234,8 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     if (e.key === 'Escape' && S.tool && !dlg.open) closeTool();
   });
-  window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Chỉ hỏi khi bản nháp chưa kịp lưu xong (ảnh đã lưu vào Bản nháp thì đóng thoải mái)
+  window.addEventListener('beforeunload', (e) => { if (S.base && (draftTimer || draftSaving)) { flushDraft(); e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------------- Cài app & offline ---------------- */
   let installEvt = null;
@@ -2122,8 +2255,12 @@
   if (window.AndroidBridge || location.protocol === 'file:') {
     $('#btnHome').remove(); $('#linkHome').remove();
   } else {
-    $('#btnHome').addEventListener('click', (e) => {
-      if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Vẫn về trang chủ Mộc Nhiên?')) e.preventDefault();
+    $('#btnHome').addEventListener('click', async (e) => {
+      // Ảnh đang chỉnh được giữ trong Bản nháp: lưu xong rồi mới chuyển trang
+      e.preventDefault();
+      const href = e.currentTarget.href;
+      await Promise.race([flushDraft(), new Promise((r) => setTimeout(r, 3000))]);
+      location.href = href;
     });
   }
 
@@ -2147,6 +2284,7 @@
   // Nút Back của Android (bản APK): đóng hộp thoại / công cụ trước khi thoát app
   window.__back = () => {
     if (dlg.open) { dlg.close(); return true; }
+    if (openDlg.open) { openDlg.close(); return true; }
     if (S.tool) { closeTool(); return true; }
     return false;
   };

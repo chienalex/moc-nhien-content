@@ -13,8 +13,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="fonts/fonts.css?v=3.4">
-  <link rel="stylesheet" href="style.css?v=3.4">
+  <link rel="stylesheet" href="fonts/fonts.css?v=3.5">
+  <link rel="stylesheet" href="style.css?v=3.5">
 </head>
 <body>
   <header class="top">
@@ -22,7 +22,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
       <span class="home-label">Trang chủ Mộc Nhiên</span>
     </a>
-    <button id="btnOpen" class="icon-btn" type="button" aria-label="Mở ảnh khác">
+    <button id="btnOpen" class="icon-btn" type="button" aria-label="Mở ảnh khác / bản nháp">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
     </button>
     <div class="top-mid">
@@ -52,6 +52,7 @@
       <p>Làm trắng da, xóa mụn, dáng tự động, chèn chữ &amp; logo, ghép ảnh…<br>Chạy <strong>offline</strong> — ảnh không rời khỏi điện thoại của bạn.</p>
       <button id="btnPick" class="btn-primary big" type="button">Chọn ảnh để chỉnh</button>
       <button id="btnCollage" class="btn-ghost" type="button">Ghép nhiều ảnh</button>
+      <section class="draft-box" hidden><h3>Bản nháp <span class="draft-count"></span></h3><div class="draft-grid"></div></section>
       <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
       <p id="appVer" class="tip"></p>
       <a id="linkHome" class="home-link" href="/">← Về trang chủ Mộc Nhiên</a>
@@ -88,6 +89,16 @@
     <div class="dlg-actions"><button id="btnErrClose" class="btn-primary" type="button">Đóng</button></div>
   </dialog>
 
+  <dialog id="openDialog">
+    <h2>Mở ảnh</h2>
+    <p>Ảnh đang chỉnh luôn được tự lưu vào Bản nháp ngay trên máy này.</p>
+    <div class="dlg-actions">
+      <button id="btnOpenFile" class="btn-primary" type="button">Chọn ảnh từ máy</button>
+      <button id="btnOpenCollage" class="btn-ghost" type="button">Ghép nhiều ảnh</button>
+    </div>
+    <section class="draft-box" hidden><h3>Bản nháp <span class="draft-count"></span></h3><div class="draft-grid"></div></section>
+    <div class="dlg-actions"><button id="btnCloseOpen" class="btn-ghost" type="button">Đóng</button></div>
+  </dialog>
   <dialog id="saveDialog">
     <h2>Lưu ảnh</h2>
     <p id="saveInfo"></p>
@@ -99,8 +110,8 @@
     </div>
   </dialog>
 
-  <script src="imaging.js?v=3.4"></script>
-  <script src="body.js?v=3.4"></script>
-  <script src="app.js?v=3.4"></script>
+  <script src="imaging.js?v=3.5"></script>
+  <script src="body.js?v=3.5"></script>
+  <script src="app.js?v=3.5"></script>
 </body>
 </html>
