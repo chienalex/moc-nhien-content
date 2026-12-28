@@ -158,7 +158,7 @@ const Render = (() => {
   /* ---------- Chữ & nhãn dán ---------- */
   const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
   const fontCss = (id, px) => `${fontOf(id).w} ${px}px "${fontOf(id).id}", system-ui, sans-serif`;
-  const loadFonts = (proj) => Promise.all((proj ? proj.layers.filter((l) => l.type === 'text') : FONTS.map((f) => ({ font: f.id, text: 'Aắđ' })))
+  const loadFonts = (proj) => Promise.all((proj ? [...proj.layers.filter((l) => l.type === 'text'), ...(proj.mark ? [{ font: 'Playfair Display', text: 'Mộc Nhiên' }, { font: 'Be Vietnam Pro', text: 'mocnhienads.com' }] : [])] : FONTS.map((f) => ({ font: f.id, text: 'Aắđ' })))
     .map((l) => document.fonts.load(fontCss(l.font, 40), l.text || 'A').catch(() => {})));
 
   function wrap(ctx, text, max) {
@@ -310,6 +310,48 @@ const Render = (() => {
     ctx.restore();
   }
 
+  /* ---------- Dấu chìm Mộc Nhiên: logo và tên, trắng mờ ở một góc, có trong cả bản xem trước lẫn video xuất ---------- */
+  const LEAF = [new Path2D('M20 8c5.5 3.4 8 7.6 8 12.2C28 25.6 24.4 30 20 32c-4.400-2-8-6.400-8-11.800C12 15.600 14.500 11.400 20 8Z'), new Path2D('M20 13v19M20 19l-3.600-2.600M20 24l4-2.800')];
+  function markBox(ctx, W, H, where) {
+    const u = Math.min(W, H) * .062; // chiều cao dấu chìm
+    const name = `700 ${u * .56}px "Playfair Display", Georgia, serif`;
+    const site = `800 ${u * .27}px "Be Vietnam Pro", system-ui, sans-serif`;
+    ctx.save();
+    ctx.font = name; const a = ctx.measureText('Mộc Nhiên').width;
+    ctx.font = site; const b = ctx.measureText('mocnhienads.com').width;
+    ctx.restore();
+    const w = u * 1.12 + Math.max(a, b);
+    const m = Math.min(W, H) * .035;
+    return { x: where[1] === 'l' ? m : W - m - w, y: where[0] === 't' ? m : H - m - u, w, h: u, name, site };
+  }
+  function drawMark(ctx, W, H, where) {
+    const b = markBox(ctx, W, H, where);
+    const cv = drawMark.cv ||= document.createElement('canvas');
+    const pad = Math.ceil(b.h * .3);
+    // Vẽ sẵn một lần rồi dùng lại cho mọi khung hình.
+    const key = `${W}x${H} ${document.fonts.check(b.name, 'Mộc')} ${document.fonts.check(b.site, 'moc')}`;
+    if (drawMark.key !== key) {
+      drawMark.key = key;
+      cv.width = Math.ceil(b.w) + pad * 2; cv.height = Math.ceil(b.h) + pad * 2;
+      const c = cv.getContext('2d');
+      const u = b.h;
+      c.translate(pad, pad);
+      c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = u * .14;
+      c.fillStyle = c.strokeStyle = '#fff';
+      c.textBaseline = 'alphabetic';
+      c.font = b.name; c.fillText('Mộc Nhiên', u * 1.12, u * .53);
+      c.font = b.site; c.fillText('mocnhienads.com', u * 1.12, u * .92);
+      c.scale(u / 40, u / 40);
+      c.lineWidth = 2.2; c.lineCap = 'round';
+      c.beginPath(); c.arc(20, 20, 18.500, 0, 7); c.stroke();
+      for (const p of LEAF) c.stroke(p);
+    }
+    ctx.save();
+    ctx.globalAlpha = .72;
+    ctx.drawImage(cv, b.x - pad, b.y - pad);
+    ctx.restore();
+  }
+
   /* ---------- Ghép khung hình ---------- */
   function createCompositor(media) {
     const color = createColor();
@@ -386,9 +428,10 @@ const Render = (() => {
         ctx.globalAlpha = 1;
       }
       for (const l of proj.layers) if (t >= l.start && t < l.end) drawLayer(ctx, W, H, posed(l, 'layer', t), t, media);
+      if (proj.mark) drawMark(ctx, W, H, proj.mark);
     }
     return { drawFrame };
   }
 
-  return { FONTS, FILTERS, RATIOS, POSE, EASES, pose, posed, lookOf, drawLayer, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
+  return { FONTS, FILTERS, RATIOS, POSE, EASES, pose, posed, lookOf, drawLayer, markBox, clamp, frameSize, clipDur, layout, visibleAt, srcTime, createCompositor, layerBox, loadFonts, fontCss, colorParams, createColor };
 })();

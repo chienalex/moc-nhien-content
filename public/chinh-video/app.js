@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    reset: 'M4 5v5h5M4 10a8 8 0 1 1 0 5', pick: 'M13 7l4 4M15 9l-8.500 8.500L4 20l2.500-2.500M6.500 17.500L15 9M14 6l2.500-2.500a1.800 1.800 0 0 1 4 4L18 10z', keys: 'M3 6h18v12H3zM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    mark: 'M12 4c4 2.500 5.500 5.200 5.500 8.300 0 3.700-2.500 6.500-5.500 7.700-3-1.200-5.500-4-5.500-7.700C6.500 9.200 8 6.500 12 4zM12 8.500V20', reset: 'M4 5v5h5M4 10a8 8 0 1 1 0 5', pick: 'M13 7l4 4M15 9l-8.500 8.500L4 20l2.500-2.500M6.500 17.500L15 9M14 6l2.500-2.500a1.800 1.800 0 0 1 4 4L18 10z', keys: 'M3 6h18v12H3zM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -27,7 +27,7 @@
 
   /* ---------- Trạng thái ---------- */
   const media = new Map();
-  const blank = () => ({ v: 1, ratio: '9:16', bg: { type: 'blur', color: '#000000' }, clips: [], layers: [], audio: [] });
+  const blank = () => ({ v: 1, ratio: '9:16', mark: 'br', bg: { type: 'blur', color: '#000000' }, clips: [], layers: [], audio: [] });
   let P = blank();
   let doc = null; // bản nháp đang mở: {id, name, t, exported, s, dur, files, cover}
   let lay = Render.layout(P);
@@ -1146,6 +1146,13 @@
   const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, r: Math.atan2(b.y - a.y, b.x - a.x) }; };
   const grab = () => { const o = find(sel); if (o && sel.type !== 'audio') g = { ...g, o, s: { ...o }, p: fingers.size > 1 ? pair() : { ...[...fingers.values()][0] }, two: fingers.size > 1 }; };
 
+  /** Chạm vào dấu chìm: mở bảng đổi góc hoặc bỏ. */
+  function onMark(p) {
+    if (!P.mark || !p) return false;
+    const b = Render.markBox(vctx, view.width, view.height, P.mark);
+    const pad = 12 * pxRatio();
+    return p.x > b.x - pad && p.x < b.x + b.w + pad && p.y > b.y - pad && p.y < b.y + b.h + pad;
+  }
   const pickAt = (e) => { const q = at(e); picking.x = q.x; picking.y = q.y; dirty = true; };
   view.addEventListener('pointerdown', (e) => {
     if (isFull()) return;
@@ -1159,7 +1166,7 @@
     // Chụm hai ngón khi chưa chọn gì: hiểu là phóng đoạn video đang xem.
     if (fingers.size === 2 && !sel) { sel = { type: 'clip', id: Render.visibleAt(lay, T)[0].clip.id }; refresh(); }
     if (fingers.size === 1) {
-      g = { tap: true, spin: null };
+      g = { tap: true, spin: null, at: p };
       const l = sel?.type === 'layer' && find(sel);
       if (l && T >= l.start && T < l.end) {
         const b = Render.layerBox(vctx, view.width, view.height, l, media);
@@ -1224,7 +1231,7 @@
     dirty = true;
     if (g.moved) { if (ty) ty.sized = true; commit(); if (panel) drawPanel(); } else if (g.tap && e.type === 'pointerup') {
       if (g.over && g.over.type === 'text') editText(g.over);
-      else if (!g.over && !g.spin) select(null);
+      else if (!g.over && !g.spin) { if (!ty && onMark(g.at)) { select(null); openPanel(Panels.mark); } else select(null); }
     }
     g = null;
   };
@@ -1446,6 +1453,7 @@
         ['image', 'Logo, ảnh', () => $('fileLogo').click()], ['filter', 'Bộ lọc', () => { selAt(); openPanel(Panels.filter); }],
         ['trans', 'Chuyển cảnh', () => { selAt(); const i = P.clips.indexOf(selClip()); if (i && i === P.clips.length - 1) { sel = { type: 'clip', id: P.clips[i - 1].id }; refresh(); } openPanel(Panels.trans); }],
         ['split', 'Tách', split], ['adjust', 'Chỉnh màu', () => { selAt(); openPanel(Panels.adjust); }], ['speed', 'Tốc độ', () => { selAt(); openPanel(speedOrTime()); }], ['volume', 'Âm lượng', () => { selAt(); openPanel(Panels.volume); }],
+        ['mark', 'Dấu chìm', open('mark')],
       ];
     }
     if (sel.type === 'clip') {
@@ -1777,6 +1785,7 @@
       chips([{ id: 'blur', name: 'Nền mờ' }, { id: 'color', name: 'Nền màu' }], P.bg.type, (id) => { P.bg.type = id; commit(); }),
       ...(P.bg.type === 'color' ? [palette(P.bg.color, (c) => { P.bg.color = c; })] : []),
     ] },
+    mark: { title: 'Dấu chìm Mộc Nhiên', build: () => [chips([['br', 'Dưới phải'], ['bl', 'Dưới trái'], ['tr', 'Trên phải'], ['tl', 'Trên trái'], ['', 'Không có']].map(([id, name]) => ({ id, name })), P.mark || '', (id) => { P.mark = id; commit(); Render.loadFonts(P).then(() => { dirty = true; }); })] },
     labels: { title: 'Nhãn dán', build: () => [row(...LABELS.map(([t, color]) => {
       const b = el('button', 'chip', { type: 'button', textContent: t, onclick: () => addLayer({ type: 'text', text: t, size: .075, font: 'Be Vietnam Pro', color, style: 'box', anim: 'zoom', y: .2 }) });
       return b;
@@ -2150,7 +2159,7 @@
   $('btnInstall').onclick = async () => { await installEvt?.prompt(); $('btnInstall').hidden = true; };
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   $('iosTip').hidden = !ios || matchMedia('(display-mode: standalone)').matches;
-  if (!APK && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!APK && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register(`sw.js?v=${document.documentElement.dataset.v}`).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 
   Render.loadFonts(null).then(() => { dirty = true; });
