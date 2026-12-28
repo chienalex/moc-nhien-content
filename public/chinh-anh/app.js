@@ -1374,7 +1374,7 @@
   }
 
   /* ================= GHÉP ẢNH ================= */
-  const APP_VER = '2.9';
+  const APP_VER = '2.9.1';
   function collageTemplates(n) {
     const rowsT = (counts) => {
       const cells = [];
@@ -2038,6 +2038,15 @@
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (isIOS && !standalone) $('#iosTip').hidden = false;
+
+  // Nút về trang chủ website (chỉ bản web; bản APK không dùng Internet)
+  if (window.AndroidBridge || location.protocol === 'file:') {
+    $('#btnHome').remove(); $('#linkHome').remove();
+  } else {
+    $('#btnHome').addEventListener('click', (e) => {
+      if (S.dirty && !confirm('Ảnh đang chỉnh chưa lưu. Vẫn về trang chủ Mộc Nhiên?')) e.preventDefault();
+    });
+  }
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.AndroidBridge) {
     navigator.serviceWorker.register('sw.js').then((reg) => {
