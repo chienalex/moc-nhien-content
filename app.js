@@ -126,13 +126,15 @@ app.get(photoApp.slug, (req, res) => {
 });
 
 // Tải APK từ chính tên miền (luôn là bản mới nhất trong thư mục dist).
-app.get(photoApp.apkUrl, (req, res, next) => {
-  const apk = photoApp.latestApk();
+const sendApk = (app) => (req, res, next) => {
+  const apk = photoApp.latestApk(app);
   if (!apk) return next();
   res.set('Cache-Control', 'no-cache');
   res.type('application/vnd.android.package-archive');
   res.download(apk.file, apk.name);
-});
+};
+app.get(photoApp.apkUrl, sendApk('MocNhienAds'));
+app.get('/tai-app/MocNhienVideo.apk', sendApk('MocNhienVideo'));
 
 app.get('/cam-on', (req, res) => {
   res.render('pages/thanks', { title: `Cảm ơn bạn | ${site.name}`, description: site.description, noindex: true });

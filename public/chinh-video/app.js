@@ -2179,11 +2179,24 @@
   window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (picking) { stopPick(); return true; } if (ty) { endText(true); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
+  // Nút cài luôn hiện, không chờ trình duyệt cho phép: nhiều máy không bao giờ tự mời cài.
   let installEvt = null;
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('btnInstall').hidden = false; });
-  $('btnInstall').onclick = async () => { await installEvt?.prompt(); $('btnInstall').hidden = true; };
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  $('iosTip').hidden = !ios || matchMedia('(display-mode: standalone)').matches;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  $('btnInstall').hidden = !!APK || matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('inHome').hidden = false; });
+  window.addEventListener('appinstalled', () => { installEvt = null; $('inHome').hidden = true; if ($('dlgInstall').open) $('dlgInstall').close(); toast('Đã cài app. Mở từ màn hình chính của máy.'); });
+  const askInstall = async () => { const e = installEvt; installEvt = null; $('inHome').hidden = true; await e.prompt(); };
+  $('btnInstall').onclick = () => {
+    if (!android && !ios && installEvt) { askInstall(); return; }
+    $('inAndroid').hidden = !android;
+    $('inIos').hidden = !ios;
+    $('inPc').hidden = android || ios;
+    $('inOther').hidden = !/FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|Line\/|; wv\)/.test(ua);
+    $('dlgInstall').showModal();
+  };
+  $('inHome').onclick = askInstall;
   if (!APK && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register(`sw.js?v=${document.documentElement.dataset.v}`).catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
 

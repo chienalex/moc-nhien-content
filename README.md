@@ -229,6 +229,7 @@ Vỏ Android chứa sẵn app chỉnh video, **không xin quyền Internet**. Vi
 
 ```bash
 KEYSTORE_PASS=<mật khẩu> bash android-video/build.sh   # → android-video/build/MocNhienVideo-<phiên bản>.apk
+cp android-video/build/MocNhienVideo-<phiên bản>.apk dist/   # website phát file mới nhất tại /tai-app/MocNhienVideo.apk, xóa bản cũ trong dist
 ```
 Tăng `versionCode` và `versionName` trong `android-video/AndroidManifest.xml` mỗi lần ra bản mới.
 Giữ lại `android-video/mocnhien-video.keystore` và mật khẩu (không đưa lên GitHub): phải ký bằng đúng file này thì bản mới mới cài đè được.

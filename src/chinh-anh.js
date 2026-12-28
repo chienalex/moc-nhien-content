@@ -11,16 +11,16 @@ const compare = (a, b) => {
   return 0;
 };
 
-/** Tìm file APK mới nhất trong thư mục dist (dạng MocNhienAds-2.9.apk). */
-function latestApk() {
+/** Tìm file APK mới nhất trong thư mục dist (dạng MocNhienAds-2.9.apk; app chỉnh video là MocNhienVideo-2.5.apk). */
+function latestApk(app = 'MocNhienAds') {
   const dir = path.join(__dirname, '..', 'dist');
   let best = null;
   try {
     for (const f of fs.readdirSync(dir)) {
-      const m = /^MocNhienAds-(\d+(?:\.\d+)*)\.apk$/.exec(f);
-      if (!m) continue;
-      const ver = m[1].split('.').map(Number);
-      if (!best || compare(ver, best.ver) > 0) best = { file: path.join(dir, f), name: f, ver, version: m[1] };
+      const m = /^(\w+)-(\d+(?:\.\d+)*)\.apk$/.exec(f);
+      if (!m || m[1] !== app) continue;
+      const ver = m[2].split('.').map(Number);
+      if (!best || compare(ver, best.ver) > 0) best = { file: path.join(dir, f), name: f, ver, version: m[2] };
     }
   } catch (e) { /* chưa có thư mục dist */ }
   if (best) best.sizeMb = Math.round(fs.statSync(best.file).size / 1048576);

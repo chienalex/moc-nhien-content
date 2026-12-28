@@ -314,3 +314,16 @@ a.to-site { color: inherit; text-decoration: none; }
 #empty.home > .home-link { position: static; display: flex; width: max-content; margin-bottom: 18px; }
 #empty.home > .home-link[hidden] { display: none; }
 @media (max-width: 380px) { .top .to-site span { display: none; } }
+/* Cài app */
+.wide { width: 100%; }
+#dlgInstall .steps { margin: 16px 0; padding-left: 22px; }
+#dlgInstall .steps li { margin-bottom: 10px; line-height: 1.5; }
+#dlgInstall .warn { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+#dlgInstall #inHome { margin-bottom: 10px; }
+/* Bản sao trang do trình duyệt tải về không chạy được JavaScript: báo cho người dùng mở app thật. */
+.saved-copy { display: none; }
+@media (scripting: none) {
+  .saved-copy { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; background: var(--bg); text-align: center; }
+  .saved-copy h2, .saved-copy p { margin: 0; max-width: 34ch; }
+  .saved-copy p { color: var(--text-soft); }
+}

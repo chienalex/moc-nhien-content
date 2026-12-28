@@ -9,6 +9,6 @@ test('app chỉnh video: số phiên bản trong index.html khớp với sw.js',
   const v = /const V = (\d+);/.exec(read('sw.js'))[1];
   const html = read('index.html');
   const all = [...html.matchAll(/(?:\?v=|data-v=")(\d+)/g)].map((m) => m[1]);
-  assert.strictEqual(all.length, 7);
+  assert.strictEqual(all.length, 8);
   for (const x of all) assert.strictEqual(x, v);
 });

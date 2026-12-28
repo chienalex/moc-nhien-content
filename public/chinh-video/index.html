@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-v="17">
+<html lang="vi" data-v="18">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -15,7 +15,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="../chinh-anh/fonts/fonts.css">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <header class="top">
@@ -32,8 +32,7 @@
       <h1>Mộc Nhiên Video</h1>
       <p>Cắt ghép, thêm nhạc, chèn chữ tiếng Việt và logo, rồi xuất MP4 để đăng bài. Video không rời khỏi máy của bạn.</p>
       <button id="btnPick" class="btn-primary big" type="button">Chọn video hoặc ảnh</button>
-      <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app lên màn hình chính</button>
-      <p id="iosTip" class="tip" hidden>iPhone: bấm nút <strong>Chia sẻ</strong> trong Safari, chọn <strong>Thêm vào MH chính</strong> để dùng như app.</p>
+      <button id="btnInstall" class="btn-ghost" type="button" hidden>Cài app về máy</button>
       <section id="drafts" aria-label="Bản nháp" hidden>
         <div class="drafts-head"><h2 id="dCount"></h2><button id="dPick" class="btn-ghost" type="button">Chọn</button></div>
         <div id="dGrid"></div>
@@ -50,6 +49,11 @@
         <span id="fsTime"></span>
         <button id="fsFill" type="button">Lấp đầy</button>
       </div>
+    </div>
+    <div class="saved-copy">
+      <h2>Đây là bản sao đã tải về, không phải app</h2>
+      <p>Các nút trong bản sao này không chạy. Hãy mở app trên website, rồi bấm <strong>Cài app về máy</strong>.</p>
+      <a class="btn-primary big" href="https://mocnhienads.com/chinh-video/" target="_blank" rel="noopener">Mở app trên website</a>
     </div>
     <div id="busy" hidden><div class="spinner"></div><span id="busyText">Đang mở…</span></div>
     <div id="toast" role="status" hidden></div>
@@ -140,6 +144,33 @@
     </form>
   </dialog>
 
+  <dialog id="dlgInstall">
+    <h2>Cài app về máy</h2>
+    <div id="inAndroid" hidden>
+      <a class="btn-primary big wide" href="/tai-app/MocNhienVideo.apk?v=18" download>Tải app cho Android</a>
+      <ol class="steps">
+        <li>Bấm nút trên. Nếu Chrome hỏi, chọn <strong>Vẫn tải xuống</strong>.</li>
+        <li>Tải xong, bấm <strong>Mở</strong>, hoặc mở file MocNhienVideo trong mục Tệp đã tải.</li>
+        <li>Nếu máy hỏi, cho phép Chrome cài ứng dụng, rồi bấm <strong>Cài đặt</strong>.</li>
+      </ol>
+      <p class="tip">Điện thoại cần Android 7 trở lên. Đừng dùng mục tải trang xuống của Chrome, vì mục đó chỉ lưu bản sao của trang, không cài app.</p>
+    </div>
+    <div id="inIos" hidden>
+      <ol class="steps">
+        <li>Mở trang này bằng <strong>Safari</strong>.</li>
+        <li>Bấm nút <strong>Chia sẻ</strong>.</li>
+        <li>Chọn <strong>Thêm vào MH chính</strong>, rồi bấm <strong>Thêm</strong>.</li>
+      </ol>
+    </div>
+    <div id="inPc" hidden>
+      <p>Mở trang này bằng <strong>Chrome</strong> hoặc <strong>Edge</strong>, rồi bấm biểu tượng cài đặt ở cuối thanh địa chỉ.</p>
+      <p>Muốn cài trên điện thoại, hãy mở <strong>mocnhienads.com/chinh-video/</strong> bằng điện thoại đó.</p>
+    </div>
+    <p id="inOther" class="warn" hidden>Trang đang mở trong một ứng dụng khác nên có thể không cài được. Bấm nút menu ở góc màn hình, chọn mở bằng <strong>trình duyệt</strong>, rồi cài lại.</p>
+    <button id="inHome" class="btn-ghost wide" type="button" hidden>Thêm lên màn hình chính</button>
+    <form method="dialog"><button class="btn-ghost wide">Đóng</button></form>
+  </dialog>
+
   <dialog id="dlgExport">
     <div id="exSetup">
       <h2>Xuất video</h2>
@@ -185,10 +216,10 @@
   </dialog>
 
   <script src="vendor/mediabunny.js"></script>
-  <script src="transitions.js?v=17"></script>
-  <script src="render.js?v=17"></script>
-  <script src="export.js?v=17"></script>
-  <script src="gallery.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="transitions.js?v=18"></script>
+  <script src="render.js?v=18"></script>
+  <script src="export.js?v=18"></script>
+  <script src="gallery.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
