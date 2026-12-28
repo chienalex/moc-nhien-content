@@ -100,7 +100,7 @@ body.has #empty { display: none; }
 
 #panel { position: absolute; inset: 0 0 env(safe-area-inset-bottom); z-index: 8; display: flex; flex-direction: column; background: var(--surface); }
 #panelBody { flex: 1; min-height: 0; display: grid; gap: 10px; align-content: safe center; overflow-y: auto; padding-bottom: 10px; }
-#panelBody > .scroller { padding: 0 12px; }
+#panelBody > .scroller, #tyBody > .scroller { padding: 0 12px; }
 .panel-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 2px 8px; border-bottom: 1px solid var(--line); }
 #panelTitle { grid-column: 2; text-align: center; font-weight: 600; font-size: 14px; }
 .ok { grid-column: 3; color: var(--clay-hi); }
@@ -262,3 +262,19 @@ dialog input[type=text] { width: 100%; min-height: 48px; margin-bottom: 14px; pa
 .key::before { content: ""; position: absolute; inset: -4px; }
 .key.on { z-index: 3; width: 16px; height: 16px; margin: -8px 0 0 -8px; opacity: 1; pointer-events: auto; }
 .key.now { background: #ff4d4d; border-color: #fff; }
+/* Gõ chữ trên video */
+body.typing .top, body.typing .transport { display: none; }
+body.typing #stage { padding-top: env(safe-area-inset-top); }
+body.typing #dock { height: auto; overflow: hidden; }
+body.typing #dockMain { position: absolute; inset: 0 0 auto; height: 276px; visibility: hidden; }
+#typer { position: relative; }
+.ty-in { position: relative; padding: 8px 12px 0; }
+#textInput { min-height: 46px; margin: 0; padding: 10px 46px 10px 14px; line-height: 1.4; overflow-y: auto; }
+#tyClear { position: absolute; right: 13px; top: 9px; color: var(--text-soft); }
+.ty-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; }
+#tyTabs { display: flex; gap: 4px; }
+#tyTabs .icon-btn { border-radius: 10px; }
+#tyTabs .on { background: var(--surface-2); color: var(--clay-hi); }
+#tyOk { color: var(--clay-hi); }
+#tyBody { display: grid; gap: 10px; align-content: safe center; height: 190px; padding: 4px 0 10px; overflow-y: auto; }
+@media (max-height: 640px) { #tyBody { height: 150px; } }

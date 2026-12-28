@@ -1,5 +1,5 @@
 /* Service worker: lưu toàn bộ app vào máy để dùng khi không có mạng. Đổi VERSION mỗi lần cập nhật code. */
-const VERSION = 'chinh-video-v11';
+const VERSION = 'chinh-video-v12';
 const FONTS = '../chinh-anh/fonts/';
 const ASSETS = ['./', './style.css', './transitions.js', './render.js', './export.js', './gallery.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
   './vendor/mediabunny.js', './vendor/aac-encoder.js', './vendor/aac-encoder.worker.js', `${FONTS}fonts.css`,

@@ -88,6 +88,18 @@
       <div class="panel-head"><span id="panelHead"></span><span id="panelTitle"></span><button id="btnDone" class="icon-btn ok" type="button" aria-label="Xong"></button></div>
       <div id="panelBody"></div>
     </section>
+    <section id="typer" aria-label="Gõ chữ" hidden>
+      <div class="ty-in">
+        <textarea id="textInput" rows="1" maxlength="300" placeholder="Gõ chữ…" aria-label="Chữ hiện trên video"></textarea>
+        <button id="tyClear" class="icon-btn" type="button" aria-label="Xóa hết chữ đang gõ"></button>
+      </div>
+      <div class="ty-bar">
+        <button id="tyCancel" class="icon-btn" type="button" aria-label="Hủy"></button>
+        <span id="tyTabs"></span>
+        <button id="tyOk" class="icon-btn" type="button" aria-label="Xong"></button>
+      </div>
+      <div id="tyBody"></div>
+    </section>
   </div>
 
   <input id="fileMedia" type="file" accept="video/*,image/*" multiple hidden>
@@ -106,15 +118,6 @@
       <div class="g-info"><p id="gSum" aria-live="polite"></p><button id="gOk" class="btn-primary" type="button" disabled>Thêm</button></div>
       <div id="gPicked" class="scroller"></div>
     </footer>
-  </dialog>
-
-  <dialog id="dlgText">
-    <form method="dialog">
-      <h2>Nội dung chữ</h2>
-      <label for="textInput">Gõ chữ sẽ hiện trên video</label>
-      <textarea id="textInput" rows="3" maxlength="300"></textarea>
-      <div class="dlg-row"><button class="btn-ghost" value="cancel">Hủy</button><button class="btn-primary" value="ok">Xong</button></div>
-    </form>
   </dialog>
 
   <dialog id="dlgDraft">

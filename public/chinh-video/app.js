@@ -5,7 +5,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
 
   const I = {
-    more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
+    keys: 'M3 6h18v12H3zM7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8', close: 'M6 6l12 12M18 6L6 18', more: 'M12 5.5v.01M12 12v.01M12 18.5v.01', ban: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M5.7 5.7l12.6 12.6', keyadd: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM12 9v6M9 12h6', keydel: 'M12 3.5l8.5 8.5-8.5 8.5L3.5 12zM9 12h6', curve: 'M4 4v16h16M7 16.5c7 0 5-10 12-10', shrink: 'M9 4v3a2 2 0 0 1-2 2H4M20 9h-3a2 2 0 0 1-2-2V4M15 20v-3a2 2 0 0 1 2-2h3M4 15h3a2 2 0 0 1 2 2v3', swap: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', full: 'M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.5l4 5M21 9.5l-4 5', smile: 'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
     plus: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', redo: 'M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
     file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 12v6M9 15h6', play: 'M8 5.5v13l11-6.5z', pause: 'M8 5v14h2V5zM14 5v14h2V5z',
     check: 'M4 12.5l5 5L20 6.5', minus: 'M5 12h14', back: 'M15 5l-7 7 7 7', ratio: 'M4 8V4h4M20 16v4h-4M8 8h8v8H8z', music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
@@ -16,7 +16,7 @@
     font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', align: 'M12 3v18M6 7h12v4H6zM8 14h8v4H8z', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
-  for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', btnEase: 'curve', fsBack: 'back', fsPlay: 'play', fsExit: 'shrink', orderBack: 'back', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
+  for (const [id, n] of Object.entries({ btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnFull: 'full', btnEase: 'curve', fsBack: 'back', fsPlay: 'play', fsExit: 'shrink', orderBack: 'back', btnDone: 'check', tyOk: 'check', tyCancel: 'close', tyClear: 'close', gBack: 'back' })) $(id).innerHTML = svg(n);
 
   document.querySelector('#btnHome .ic').innerHTML = svg('back');
 
@@ -350,9 +350,13 @@
   }
 
   const span = () => { const s = Math.min(T, Math.max(0, lay.total - 1)); return { start: s, end: Math.min(lay.total, s + 3) }; };
-  function addLayer(props) {
+  function newLayer(props) {
     const l = { id: uid(), ...span(), x: .5, y: .5, rot: 0, opacity: 1, anim: 'none', ...props };
     P.layers.push(l);
+    return l;
+  }
+  function addLayer(props) {
+    const l = newLayer(props);
     sel = { type: 'layer', id: l.id };
     closePanel();
     commit();
@@ -560,19 +564,21 @@
 
   const pxRatio = () => view.width / (view.clientWidth || 1);
   /** Bốn góc và nút xoay của lớp đang chọn, theo điểm ảnh của canvas. */
-  function handleOf(b) {
-    const x = b.w / 2;
-    const y = b.h / 2;
+  function handleOf(b, sx = 1, sy = 1) {
+    const min = 18 * pxRatio(); // lớp nhỏ: các nút vẫn tách nhau ra
+    const x = sx * Math.max(min, b.w / 2);
+    const y = sy * Math.max(min, b.h / 2);
     const c = Math.cos(b.rot);
     const s = Math.sin(b.rot);
     return { x: b.cx + x * c - y * s, y: b.cy + x * s + y * c };
   }
   /** Nút × ở góc trên bên trái của lớp đang chọn, luôn nằm trong khung hình. */
-  function closeOf(b) {
-    const h = handleOf({ ...b, w: -b.w, h: -b.h });
-    const m = 15 * pxRatio();
-    return { x: clamp(h.x, m, view.width - m), y: clamp(h.y, m, view.height - m) };
-  }
+  const inside = (h) => { const m = 15 * pxRatio(); return { x: clamp(h.x, m, view.width - m), y: clamp(h.y, m, view.height - m) }; };
+  const closeOf = (b) => inside(handleOf(b, -1, -1));
+  /** Nút bút chì (sửa chữ) ở góc trên bên phải. */
+  const penOf = (b) => inside(handleOf(b, 1, -1));
+  const ARROWS = new Path2D('M-5.5-5.5L5.5 5.5M-5.5-1v-4.500h4.500M5.500 1v4.500H1');
+  const PEN = new Path2D('M-5.500 5.500l.8-3.600L3-5.600a1.500 1.500 0 0 1 2.600 2.600L-1.900 4.700z');
   function drawSelection() {
     const l = sel?.type === 'layer' && find(sel);
     if (!l || playing || T < l.start || T >= l.end) return;
@@ -588,11 +594,25 @@
     vctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h);
     vctx.restore();
     const h = handleOf(b);
-    vctx.fillStyle = '#e39a68';
-    vctx.beginPath(); vctx.arc(h.x, h.y, 13 * r, 0, 7); vctx.fill();
-    vctx.strokeStyle = '#1a120c';
+    const knob = (c, turn, path) => {
+      vctx.save();
+      vctx.translate(c.x, c.y);
+      vctx.fillStyle = '#fff';
+      vctx.shadowColor = 'rgba(0,0,0,.45)';
+      vctx.shadowBlur = 4 * r;
+      vctx.beginPath(); vctx.arc(0, 0, 13 * r, 0, 7); vctx.fill();
+      vctx.shadowColor = 'transparent';
+      vctx.rotate(turn);
+      vctx.scale(r, r);
+      vctx.strokeStyle = '#1a120c';
+      vctx.lineWidth = 2;
+      vctx.lineCap = vctx.lineJoin = 'round';
+      vctx.stroke(path);
+      vctx.restore();
+    };
+    knob(h, b.rot, ARROWS);
+    if (l.type === 'text' && !ty) knob(penOf(b), 0, PEN);
     vctx.lineWidth = 2 * r;
-    vctx.beginPath(); vctx.arc(h.x, h.y, 5.5 * r, -.4, 4.4); vctx.stroke();
     const x = closeOf(b);
     const d = 4.5 * r;
     vctx.fillStyle = '#d13b2e';
@@ -723,7 +743,7 @@
     dirty = false;
     syncPose();
     drawKeyUI();
-    comp.drawFrame(vctx, view.width, view.height, P, lay, Math.min(T, lay.total - .001), srcOf);
+    comp.drawFrame(vctx, view.width, view.height, ty ? { ...P, layers: P.layers.map((l) => (l.id === ty.id ? { ...l, anim: 'none' } : l)) } : P, lay, Math.min(T, lay.total - .001), srcOf);
     drawSelection();
     drawRuler();
     if (!gripping && Math.abs(tl.scrollLeft - T * pps) > 1) tl.scrollLeft = T * pps;
@@ -1145,10 +1165,13 @@
         const c = closeOf(b);
         const dc = Math.hypot(p.x - c.x, p.y - c.y);
         const ds = Math.hypot(p.x - h.x, p.y - h.y);
-        if (dc < 22 * pxRatio() && dc < ds) g.kill = true;
-        else if (ds < 26 * pxRatio()) g.spin = { cx: b.cx, cy: b.cy, d: Math.hypot(p.x - b.cx, p.y - b.cy) || 1, r: Math.atan2(p.y - b.cy, p.x - b.cx) };
+        const e2 = penOf(b);
+        const dp = l.type === 'text' && !ty ? Math.hypot(p.x - e2.x, p.y - e2.y) : Infinity;
+        if (dc < 22 * pxRatio() && dc < ds && dc < dp) g.kill = true;
+        else if (dp < 22 * pxRatio() && dp < ds) g.over = l;
+        else if (ds < 26 * pxRatio() && !(ds > dp)) g.spin = { cx: b.cx, cy: b.cy, d: Math.hypot(p.x - b.cx, p.y - b.cy) || 1, r: Math.atan2(p.y - b.cy, p.x - b.cx) };
       }
-      if (!g.spin) {
+      if (!g.spin && !g.over) {
         const h = hit(p);
         if (h && h.id !== sel?.id) { g.tap = false; select('layer', h.id); }
         g.over = h;
@@ -1212,6 +1235,8 @@
   /* ---------- Chọn & thanh công cụ ---------- */
   function select(type, id) {
     pause();
+    endText(true);
+    if (type && !find({ type, id })) type = null;
     closePanel();
     sel = type ? { type, id } : null;
     const o = find(sel);
@@ -1265,6 +1290,7 @@
     return commit();
   }
   function remove() {
+    if (ty) { const { fresh } = ty; endText(false); if (fresh) return undefined; }
     const list = { clip: P.clips, layer: P.layers, audio: P.audio }[sel.type];
     if (sel.type === 'clip' && list.length === 1) return toast('Dự án cần ít nhất một đoạn. Bấm dấu cộng để thêm đoạn khác trước khi xóa.');
     list.splice(list.indexOf(find(sel)), 1);
@@ -1292,18 +1318,93 @@
   }
 
   async function ask(dlg) { dlg.returnValue = ''; dlg.showModal(); await new Promise((r) => dlg.addEventListener('close', r, { once: true })); return dlg.returnValue === 'ok'; }
-  async function editText(l) {
+
+  /* ---------- Gõ chữ ngay trên video ----------
+     Chữ hiện trên khung hình theo từng phím. Cả lần gõ (kể cả đổi màu, kiểu, dời chỗ) là một bước hoàn tác. */
+  let ty = null; // {id, fresh, hist, hi, tab, touched}
+  const TABS = { keys: ['keys', 'Bàn phím'], font: ['font', 'Kiểu chữ'], color: ['color', 'Màu chữ'], look: ['opacity', 'Cỡ, độ mờ'], align: ['align', 'Căn chỉnh'] };
+  function editText(l) {
     pause();
-    $('textInput').value = l ? l.text : '';
-    const ok = await ask($('dlgText'));
-    const s = $('textInput').value.trim();
-    if (!ok) return;
-    if (!l) { if (s) addLayer({ type: 'text', text: s, size: .09, font: 'Be Vietnam Pro', color: '#ffffff', style: 'outline', y: .75 }); return; }
-    if (!s) { sel = { type: 'layer', id: l.id }; remove(); return; }
-    l.text = s;
-    commit();
+    if (ty) { tyTab('keys'); return; }
+    closePanel();
+    closeOrder();
+    $('toast').hidden = true;
+    ty = { fresh: !l, hist, hi, tab: 'keys' };
+    if (!l) {
+      l = newLayer({ type: 'text', text: '', size: .09, font: 'Be Vietnam Pro', color: '#ffffff', style: 'outline', y: .75 });
+      changed();
+    }
+    ty.id = l.id;
+    sel = { type: 'layer', id: l.id };
+    if (T < l.start || T >= l.end) T = clamp(l.start + .001, 0, lay.total);
+    document.body.classList.add('typing');
+    $('typer').hidden = false;
+    $('dockMain').inert = true;
+    $('textInput').value = l.text;
+    refresh();
+    tyTab('keys');
+    fitInput();
     Render.loadFonts(P).then(() => { dirty = true; });
   }
+  function fitInput() { const i = $('textInput'); i.style.height = 'auto'; i.style.height = `${Math.min(96, i.scrollHeight + 2)}px`; }
+  function tyTab(k) {
+    ty.tab = k;
+    const i = $('textInput');
+    if (k === 'keys') { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } else i.blur();
+    drawTyper();
+  }
+  function drawTyper() {
+    const empty = !$('textInput').value.trim();
+    $('tyTabs').replaceChildren(...Object.entries(TABS).map(([k, [ic, name]]) => {
+      const b = el('button', `icon-btn${k === ty.tab ? ' on' : ''}`, { type: 'button', innerHTML: svg(ic), disabled: k !== 'keys' && empty, onclick: () => tyTab(k) });
+      b.setAttribute('aria-label', name);
+      b.setAttribute('aria-pressed', k === ty.tab);
+      return b;
+    }));
+    $('tyClear').hidden = !$('textInput').value;
+    $('tyBody').hidden = ty.tab === 'keys';
+    $('tyBody').replaceChildren(...(ty.tab === 'keys' ? [] : Panels[ty.tab].build()));
+  }
+  /** Xong (giữ) hoặc × (trả về như trước khi gõ). */
+  function endText(keep) {
+    if (!ty) return;
+    const t = ty;
+    const l = P.layers.find((x) => x.id === t.id);
+    const text = l ? l.text.trim() : '';
+    const touched = t.touched || hist !== t.hist;
+    ty = null;
+    document.body.classList.remove('typing');
+    document.body.style.height = '';
+    $('typer').hidden = true;
+    $('dockMain').inert = false;
+    $('textInput').blur();
+    ({ hist, hi } = t);
+    if (keep && text) { l.text = text; commit(); Render.loadFonts(P).then(() => { dirty = true; }); } else {
+      P = JSON.parse(hist[hi]);
+      live = null;
+      changed();
+      if (!find(sel)) sel = null;
+      if (keep && !t.fresh) { sel = { type: 'layer', id: t.id }; remove(); } else refresh();
+    }
+    if (touched) Draft.save(hist[hi]);
+  }
+  $('textInput').addEventListener('input', () => {
+    const l = P.layers.find((x) => x.id === ty?.id);
+    if (!l) return;
+    l.text = $('textInput').value;
+    fitInput();
+    drawTyper();
+    dirty = true;
+    Render.loadFonts(P).then(() => { dirty = true; });
+  });
+  $('tyClear').onclick = () => { $('textInput').value = ''; $('textInput').dispatchEvent(new Event('input')); tyTab('keys'); };
+  $('tyOk').onclick = () => endText(true);
+  $('tyCancel').onclick = () => endText(false);
+  // Chạm vào khung hình hay nút xóa chữ trong lúc gõ thì bàn phím vẫn mở.
+  for (const n of [view, $('tyClear')]) n.addEventListener('mousedown', (e) => { if (ty) e.preventDefault(); });
+  // Bàn phím che app (iPhone): thu app vừa phần còn nhìn thấy.
+  window.visualViewport?.addEventListener('resize', () => { if (ty) { document.body.style.height = `${window.visualViewport.height}px`; window.scrollTo(0, 0); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ty && $('textInput').value.trim()) { ty.touched = true; Draft.save(JSON.stringify(P)); } });
 
   function tools() {
     const o = find(sel);
@@ -1326,7 +1427,7 @@
         ...(P.clips.length > 1 ? [['left', 'Sang trái', () => moveClip(-1)], ['right', 'Sang phải', () => moveClip(1)], ['swap', 'Đổi chỗ', openOrder]] : []), ['copy', 'Nhân đôi', duplicate]];
     }
     if (sel.type === 'layer') {
-      return [back, del, ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
+      return [back, del, ['keyadd', 'Keyframe', toggleKey], ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
         ['align', 'Căn chỉnh', open('align')], ['anim', 'Hiệu ứng', open('anim')], ['opacity', 'Cỡ, độ mờ', open('look')], ['clock', 'Cả video', () => { o.start = 0; o.end = lay.total; commit(); }],
         ['layer', 'Lên trên', () => { P.layers.push(...P.layers.splice(P.layers.indexOf(o), 1)); commit(); }], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate]];
     }
@@ -1593,7 +1694,7 @@
     ]; } },
   };
   function openPanel(p) { pause(); closeOrder(); panel = p; $('panel').hidden = false; $('dockMain').inert = true; drawPanel(); }
-  function drawPanel() { if (panel) { $('panelTitle').textContent = panel.title; $('panelHead').replaceChildren(...[panel.head?.()].filter(Boolean)); $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
+  function drawPanel() { if (ty) { drawTyper(); return; } if (panel) { $('panelTitle').textContent = panel.title; $('panelHead').replaceChildren(...[panel.head?.()].filter(Boolean)); $('panelBody').replaceChildren(...panel.build()); for (const x of $('panelBody').querySelectorAll('.scroller > .on')) { const p = x.parentElement; p.scrollLeft = x.offsetLeft - p.offsetLeft - (p.clientWidth - x.offsetWidth) / 2; } } }
   function closePanel() { if (!panel) return; panel = null; $('panel').hidden = true; $('dockMain').inert = false; }
 
   /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
@@ -1858,12 +1959,12 @@
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => { e.preventDefault(); const f = [...e.dataTransfer.files]; const a = f.filter((x) => kindOf(x) === 'audio'); if (a.length && P.clips.length) addAudio(a[0]); const v = f.filter((x) => kindOf(x) !== 'audio'); if (v.length) addMedia(v); });
   window.addEventListener('keydown', (e) => {
-    if (!P.clips.length || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (!P.clips.length || document.querySelector('dialog[open]') || ty || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     const mod = e.ctrlKey || e.metaKey;
     if (e.key === 'Escape' && ord.open) closeOrder(); else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (playing) pause(); else play(); } else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(1); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) remove(); else if (e.key.toLowerCase() === 's' && !mod) split(); else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); pause(); T = clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) / 30, 0, lay.total); dirty = true; } else if (e.key === 'Escape') { if (isFull()) full(false); else select(null); }
   });
   /** Nút Quay lại của Android (khi đóng gói APK). */
-  window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
+  window.__back = () => { if (!$('busy').hidden) return true; const d = document.querySelector('dialog[open]'); if (d) { if (!abort) d.close(); return true; } if (isFull()) { full(false); return true; } if (ty) { endText(true); return true; } if (ord.open) { closeOrder(); return true; } if (panel) { closePanel(); drawTools(); return true; } if (sel) { select(null); return true; } if (P.clips.length) { goHome(); return true; } if (Home.picking) { Home.pick(false); return true; } return false; };
 
   /* ---------- Cài app, chạy offline, mở lại dự án ---------- */
   let installEvt = null;
