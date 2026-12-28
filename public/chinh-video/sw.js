@@ -1,7 +1,7 @@
 /* Service worker: lưu toàn bộ app vào máy để dùng khi không có mạng.
    Mỗi lần cập nhật code: tăng V ở đây và mọi ?v=, data-v trong index.html cho bằng nhau (npm test có kiểm tra).
    Số ?v= giúp vượt qua bộ nhớ đệm OneShield của hosting, vốn giữ file .js, .css cũ một thời gian sau khi cập nhật. */
-const V = 16;
+const V = 17;
 const VERSION = `chinh-video-v${V}`;
 const FONTS = '../chinh-anh/fonts/';
 const ASSETS = ['./', ...['style.css', 'transitions.js', 'render.js', 'export.js', 'gallery.js', 'app.js'].map((f) => `./${f}?v=${V}`), './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',

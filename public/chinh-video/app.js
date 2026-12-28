@@ -1146,6 +1146,30 @@
   const pair = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, r: Math.atan2(b.y - a.y, b.x - a.x) }; };
   const grab = () => { const o = find(sel); if (o && sel.type !== 'audio') g = { ...g, o, s: { ...o }, p: fingers.size > 1 ? pair() : { ...[...fingers.values()][0] }, two: fingers.size > 1 }; };
 
+  /* Tắt dấu chìm (giống app chỉnh ảnh): ghé mocnhienads.com ở tab hoặc trình duyệt khác, quay lại app thì dấu chìm mới tắt. */
+  const SITE = 'https://mocnhienads.com/';
+  let leaving = null; // {doc, left}: đang chờ người dùng ghé website rồi quay lại
+  function visitToRemove() {
+    leaving = { doc, left: false };
+    const ok = APK?.openUrl ? APK.openUrl(SITE) === 'ok' : !!window.open(SITE, '_blank');
+    if (ok) { toast('Đang mở mocnhienads.com. Quay lại đây là dấu chìm được tắt.', 5000); return; }
+    leaving = null;
+    toast(APK ? 'Máy không mở được mocnhienads.com. Hãy kiểm tra trình duyệt rồi thử lại.' : 'Trình duyệt đã chặn mở mocnhienads.com. Hãy cho phép cửa sổ bật lên rồi bấm lại.', 6000);
+  }
+  const gone = () => { if (leaving) leaving.left = true; };
+  function backFromSite() {
+    if (!leaving?.left || document.hidden) return;
+    const same = leaving.doc === doc;
+    leaving = null;
+    if (!same || !P.mark || !P.clips.length) return;
+    P.mark = '';
+    commit();
+    drawPanel();
+    toast('Đã tắt dấu chìm cho dự án này.');
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? gone() : backFromSite()));
+  window.addEventListener('blur', gone);
+  window.addEventListener('focus', backFromSite);
   /** Chạm vào dấu chìm: mở bảng đổi góc hoặc bỏ. */
   function onMark(p) {
     if (!P.mark || !p) return false;
@@ -1785,7 +1809,8 @@
       chips([{ id: 'blur', name: 'Nền mờ' }, { id: 'color', name: 'Nền màu' }], P.bg.type, (id) => { P.bg.type = id; commit(); }),
       ...(P.bg.type === 'color' ? [palette(P.bg.color, (c) => { P.bg.color = c; })] : []),
     ] },
-    mark: { title: 'Dấu chìm Mộc Nhiên', build: () => [chips([['br', 'Dưới phải'], ['bl', 'Dưới trái'], ['tr', 'Trên phải'], ['tl', 'Trên trái'], ['', 'Không có']].map(([id, name]) => ({ id, name })), P.mark || '', (id) => { P.mark = id; commit(); Render.loadFonts(P).then(() => { dirty = true; }); })] },
+    mark: { title: 'Dấu chìm Mộc Nhiên', build: () => [chips([['br', 'Dưới phải'], ['bl', 'Dưới trái'], ['tr', 'Trên phải'], ['tl', 'Trên trái'], ['', 'Không có']].map(([id, name]) => ({ id, name })), P.mark || '', (id) => { if (!id && P.mark) { visitToRemove(); return; } leaving = null; P.mark = id; commit(); Render.loadFonts(P).then(() => { dirty = true; }); }),
+      ...(P.mark ? [el('p', 'note', { textContent: 'Chọn Không có sẽ mở mocnhienads.com. Quay lại đây là dấu chìm được tắt.' })] : [])] },
     labels: { title: 'Nhãn dán', build: () => [row(...LABELS.map(([t, color]) => {
       const b = el('button', 'chip', { type: 'button', textContent: t, onclick: () => addLayer({ type: 'text', text: t, size: .075, font: 'Be Vietnam Pro', color, style: 'box', anim: 'zoom', y: .2 }) });
       return b;

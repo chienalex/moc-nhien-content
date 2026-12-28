@@ -529,6 +529,18 @@ public class MainActivity extends Activity {
         }
 
         /** Giữ màn hình sáng trong lúc xuất video. */
+        /** Mở website Mộc Nhiên bằng trình duyệt của máy (app không có quyền Internet). Không nhận địa chỉ khác. */
+        @JavascriptInterface
+        public String openUrl(String url) {
+            if (!"https://mocnhienads.com/".equals(url)) return "Địa chỉ không hợp lệ.";
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                return "ok";
+            } catch (Exception e) {
+                return "Máy không có trình duyệt.";
+            }
+        }
+
         @JavascriptInterface
         public void keepAwake(final boolean on) {
             runOnUiThread(new Runnable() {

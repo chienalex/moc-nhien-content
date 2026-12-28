@@ -212,7 +212,7 @@ App dựng video chạy ngay trên trình duyệt điện thoại và máy tính
 | Khung hình | 9:16, 4:5, 1:1, 3:4, 16:9 · Nền mờ hoặc nền màu |
 | Chữ, nhãn, logo | 6 font tiếng Việt · 5 kiểu (viền, nền, đổ bóng, phát sáng, trơn) · Hiệu ứng xuất hiện · Nhãn bán hàng có sẵn · Chèn logo, ảnh |
 | Nhạc, lồng tiếng | Thêm nhiều file (ghép được file từ trang *Giọng đọc AI*) · Vào từ từ, nhỏ dần cuối |
-| Xuất | MP4 (H.264 + AAC) 480p/720p/1080p/2K/4K, 24/30/60 khung hình/giây, dấu chìm Mộc Nhiên tự có ở góc khi thêm ảnh, video; người dùng đổi góc hoặc bỏ được |
+| Xuất | MP4 (H.264 + AAC) 480p/720p/1080p/2K/4K, 24/30/60 khung hình/giây, dấu chìm Mộc Nhiên tự có ở góc khi thêm ảnh, video; người dùng đổi góc được, muốn bỏ thì app mở mocnhienads.com, quay lại app là tắt |
 
 Khác: hoàn tác/làm lại, mỗi dự án tự lưu thành một bản nháp (IndexedDB) để mở lại, sửa và xuất lại; có đổi tên, nhân bản, xóa.
 Trình duyệt: Chrome/Edge mới, Safari iOS 16.4 trở lên.
