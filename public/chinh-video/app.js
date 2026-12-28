@@ -12,7 +12,7 @@
     split: 'M12 3v18M8 7H4v10h4M16 7h4v10h-4', speed: 'M4 17a8 8 0 1 1 16 0M12 17l4-6', volume: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6', filter: 'M12 8m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M8 15m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M16 15m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
     adjust: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', zoom: 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6', rotate: 'M20 5v5h-5M20 10a8 8 0 1 0 0 5', flip: 'M12 3v18M9 7l-6 10h6zM15 7l6 10h-6z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
     left: 'M19 12H5M11 6l-6 6 6 6', right: 'M5 12h14M13 6l6 6-6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', trans: 'M4 5l7 7-7 7zM20 5l-7 7 7 7z', clock: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 8v4l3 2',
-    font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
+    font: 'M4 19L10 5l6 14M6 15h8M18 11v8', color: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', anim: 'M5 12h8M9 8l4 4-4 4M17 5v14M21 8v8', align: 'M12 3v18M6 7h12v4H6zM8 14h8v4H8z', fade: 'M3 18L9 7h6l6 11', opacity: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 4v16M12 8h7M12 12h8M12 16h7', layer: 'M12 4l8 4-8 4-8-4zM4 13l8 4 8-4',
   };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
   for (const [id, n] of Object.entries({ btnNew: 'file', btnUndo: 'undo', btnRedo: 'redo', btnPlay: 'play', btnZoomIn: 'plus', btnZoomOut: 'minus', btnAdd: 'plus', btnDone: 'check', gBack: 'back' })) $(id).innerHTML = svg(n);
@@ -493,6 +493,104 @@
     vctx.beginPath(); vctx.moveTo(x.x - d, x.y - d); vctx.lineTo(x.x + d, x.y + d); vctx.moveTo(x.x + d, x.y - d); vctx.lineTo(x.x - d, x.y + d); vctx.stroke();
   }
 
+  /* ---------- Thước căn chỉnh: hiện khi kéo, phóng to, xoay ---------- */
+  const EDGE = .05; // lề an toàn, tính theo cạnh ngắn của khung
+  let ruler = null; // lớp đang được chỉnh
+  const extent = (l) => {
+    const b = Render.layerBox(vctx, view.width, view.height, l, media);
+    const c = Math.abs(Math.cos(b.rot));
+    const s = Math.abs(Math.sin(b.rot));
+    return { x: b.cx, y: b.cy, hx: (b.w * c + b.h * s) / 2, hy: (b.w * s + b.h * c) / 2 };
+  };
+  const marginPx = () => EDGE * Math.min(view.width, view.height);
+  /** Các vị trí bắt dính trên một trục: tâm, lề, và mép/tâm của những lớp khác đang hiện. */
+  function targets(l, ax) {
+    const size = ax === 'x' ? view.width : view.height;
+    const m = marginPx();
+    const out = [size / 2, m, size - m];
+    for (const o of P.layers) {
+      if (o === l || T < o.start || T >= o.end) continue;
+      const e = extent(o);
+      const h = ax === 'x' ? e.hx : e.hy;
+      out.push(e[ax], e[ax] - h, e[ax] + h);
+    }
+    return out;
+  }
+  const near = () => 6 * pxRatio();
+  /** Kéo: dời lớp để tâm hoặc mép trùng vị trí bắt dính gần nhất. */
+  function snapMove(l) {
+    const e = extent(l);
+    for (const ax of ['x', 'y']) {
+      const h = ax === 'x' ? e.hx : e.hy;
+      let best = near();
+      let d = 0;
+      for (const t of targets(l, ax)) for (const p of [e[ax], e[ax] - h, e[ax] + h]) if (Math.abs(t - p) < best) { best = Math.abs(t - p); d = t - p; }
+      if (d) l[ax] = clamp(l[ax] + d / (ax === 'x' ? view.width : view.height), 0, 1);
+    }
+  }
+  /** Phóng to, thu nhỏ: chỉnh cỡ để mép trùng vị trí bắt dính (tâm giữ nguyên). */
+  function snapSize(l) {
+    const e = extent(l);
+    let best = near();
+    let k = 1;
+    for (const ax of ['x', 'y']) {
+      const h = ax === 'x' ? e.hx : e.hy;
+      for (const t of targets(l, ax)) { const want = Math.abs(t - e[ax]); if (want > 4 && Math.abs(want - h) < best) { best = Math.abs(want - h); k = want / h; } }
+    }
+    l.size = clamp(l.size * k, .02, 2);
+  }
+  /** Xoay: tự về thẳng khi gần các góc 0°, 45°, 90°… */
+  const tidy = (r) => { const q = Math.round(r / (Math.PI / 4)) * (Math.PI / 4); return Math.abs(r - q) < (Math.abs(q % (Math.PI / 2)) < .01 ? .1 : .05) ? q : r; };
+  const degrees = (r) => { const d = Math.round(r * 180 / Math.PI) % 360; return d > 180 ? d - 360 : d <= -180 ? d + 360 : d; };
+
+  function drawRuler() {
+    if (!ruler || playing) return;
+    const W = view.width;
+    const H = view.height;
+    const r = pxRatio();
+    const m = marginPx();
+    const line = (ax, t, on) => {
+      vctx.beginPath();
+      if (ax === 'x') { vctx.moveTo(t, 0); vctx.lineTo(t, H); } else { vctx.moveTo(0, t); vctx.lineTo(W, t); }
+      vctx.setLineDash(on ? [] : [5 * r, 5 * r]);
+      vctx.lineWidth = (on ? 3.5 : 2.5) * r;
+      vctx.strokeStyle = 'rgba(0,0,0,.45)';
+      vctx.stroke();
+      vctx.lineWidth = (on ? 1.75 : 1) * r;
+      vctx.strokeStyle = on ? '#3df2ff' : 'rgba(255,255,255,.65)';
+      vctx.stroke();
+    };
+    vctx.save();
+    const isLayer = P.layers.includes(ruler);
+    const e = isLayer ? extent(ruler) : { x: W / 2 + ruler.x * W, y: H / 2 + ruler.y * H, hx: 0, hy: 0 };
+    for (const ax of ['x', 'y']) {
+      const size = ax === 'x' ? W : H;
+      const h = ax === 'x' ? e.hx : e.hy;
+      const fixed = isLayer ? [size / 2, m, size - m] : [size / 2];
+      const all = isLayer ? targets(ruler, ax) : fixed;
+      const lit = all.filter((t) => [e[ax], e[ax] - h, e[ax] + h].some((p) => Math.abs(p - t) < 1.2));
+      for (const t of fixed) if (!lit.includes(t)) line(ax, t, false);
+      for (const t of lit) line(ax, t, true);
+    }
+    vctx.setLineDash([]);
+    if (isLayer) {
+      const d = degrees(ruler.rot);
+      const text = `Cỡ ${Math.round(ruler.size * 100)}%   ${d === 0 ? 'Thẳng 0°' : `Nghiêng ${d}°`}`;
+      vctx.font = `600 ${13 * r}px system-ui, sans-serif`;
+      vctx.textAlign = 'center';
+      vctx.textBaseline = 'middle';
+      const w = vctx.measureText(text).width + 20 * r;
+      const x = clamp(e.x, w / 2 + 4 * r, W - w / 2 - 4 * r);
+      const below = e.y + e.hy + 32 * r;
+      const y = below < H - 16 * r ? below : Math.max(16 * r, e.y - e.hy - 32 * r);
+      vctx.fillStyle = 'rgba(12,16,13,.85)';
+      vctx.fillRect(x - w / 2, y - 13 * r, w, 26 * r);
+      vctx.fillStyle = d % 90 === 0 ? '#3df2ff' : '#fff';
+      vctx.fillText(text, x, y);
+    }
+    vctx.restore();
+  }
+
   const tl = $('tl');
   let waitFrom = 0;
   let gripping = false; // đang kéo tay nắm trên dòng thời gian
@@ -510,6 +608,7 @@
     dirty = false;
     comp.drawFrame(vctx, view.width, view.height, P, lay, Math.min(T, lay.total - .001), srcOf);
     drawSelection();
+    drawRuler();
     if (!gripping && Math.abs(tl.scrollLeft - T * pps) > 1) tl.scrollLeft = T * pps;
   }
   requestAnimationFrame(loop);
@@ -730,7 +829,6 @@
     }
     grab();
   });
-  const tidy = (r) => { const q = Math.round(r / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(r - q) < .06 ? q : r; };
   view.addEventListener('pointermove', (e) => {
     if (!fingers.has(e.pointerId) || !g) return;
     fingers.set(e.pointerId, at(e));
@@ -743,28 +841,33 @@
     if (layer && !g.two && !g.spin && !g.over) return;
     g.moved = true;
     g.tap = false;
+    ruler = o;
     if (g.spin) {
       const k = Math.hypot(q.x - g.spin.cx, q.y - g.spin.cy) / g.spin.d;
       o.size = clamp(s.size * k, .02, 2);
       o.rot = tidy(s.rot + Math.atan2(q.y - g.spin.cy, q.x - g.spin.cx) - g.spin.r);
+      snapSize(o);
     } else {
       let x = s.x + (q.x - g.p.x) / view.width;
       let y = s.y + (q.y - g.p.y) / view.height;
       const mid = layer ? .5 : 0;
-      if (Math.abs(x - mid) < .015) x = mid;
-      if (Math.abs(y - mid) < .012) y = mid;
+      if (!layer && Math.abs(x) < .015) x = 0;
+      if (!layer && Math.abs(y) < .012) y = 0;
       o.x = clamp(x, mid - (layer ? .5 : 1.5), mid + (layer ? .5 : 1.5));
       o.y = clamp(y, mid - (layer ? .5 : 1.5), mid + (layer ? .5 : 1.5));
       if (g.two) {
         const k = q.d / g.p.d;
         if (layer) { o.size = clamp(s.size * k, .02, 2); o.rot = tidy(s.rot + q.r - g.p.r); } else o.scale = clamp(s.scale * k, .2, 6);
       }
+      if (layer) snapMove(o);
     }
     dirty = true;
   });
   const lift = (e) => {
     if (!fingers.delete(e.pointerId) || !g) return;
     if (fingers.size) { g.spin = null; grab(); return; }
+    ruler = null;
+    dirty = true;
     if (g.moved) { commit(); if (panel) drawPanel(); } else if (g.tap && e.type === 'pointerup') {
       if (g.over && g.over.type === 'text') editText(g.over);
       else if (!g.over && !g.spin) select(null);
@@ -893,7 +996,7 @@
     }
     if (sel.type === 'layer') {
       return [back, del, ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
-        ['anim', 'Hiệu ứng', open('anim')], ['opacity', 'Cỡ, độ mờ', open('look')], ['clock', 'Cả video', () => { o.start = 0; o.end = lay.total; commit(); }],
+        ['align', 'Căn chỉnh', open('align')], ['anim', 'Hiệu ứng', open('anim')], ['opacity', 'Cỡ, độ mờ', open('look')], ['clock', 'Cả video', () => { o.start = 0; o.end = lay.total; commit(); }],
         ['layer', 'Lên trên', () => { P.layers.push(...P.layers.splice(P.layers.indexOf(o), 1)); commit(); }], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate]];
     }
     return [back, del, ['volume', 'Âm lượng', open('music')], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate]];
@@ -976,6 +1079,10 @@
     return r;
   }
 
+  /** Hiện thước trong chốc lát khi chỉnh bằng nút hoặc thanh trượt. */
+  let rulerTimer;
+  function flash(l) { ruler = l; dirty = true; clearTimeout(rulerTimer); rulerTimer = setTimeout(() => { if (!g) { ruler = null; dirty = true; } }, 1200); }
+
   const Panels = {
     ratio: { title: 'Khung hình', build: () => [
       chips([{ id: 'auto', name: 'Tự động', use: 'Theo số đông' }, ...Render.RATIOS], P.ratio, (id) => { P.ratio = id === 'auto' ? Media.bestRatio(P.clips.map((c) => media.get(c.media))) : id; commit(); }),
@@ -1027,10 +1134,23 @@
     } },
     color: { title: 'Màu', build: () => { const l = find(sel); return [palette(l.color, (c) => { l.color = c; })]; } },
     anim: { title: 'Hiệu ứng xuất hiện', build: () => { const l = find(sel); return [chips([['none', 'Không'], ['fade', 'Hiện dần'], ['up', 'Trượt lên'], ['zoom', 'Bật ra'], ['pulse', 'Nhịp đập'], ...(l.type === 'text' ? [['type', 'Đánh máy']] : [])].map(([id, name]) => ({ id, name })), l.anim, (id) => { l.anim = id; commit(); })]; } },
+    align: { title: 'Căn chỉnh', build: () => { const l = find(sel);
+      const put = (ax, side) => () => {
+        const e = extent(l);
+        const size = ax === 'x' ? view.width : view.height;
+        const h = ax === 'x' ? e.hx : e.hy;
+        const t = side === 0 ? size / 2 : side < 0 ? marginPx() + h : size - marginPx() - h;
+        l[ax] = clamp(t / size, 0, 1);
+        flash(l);
+      };
+      const mk = (name, fn) => el('button', 'chip', { type: 'button', textContent: name, onclick: () => { fn(); commit(); } });
+      return [row(mk('Giữa khung', () => { l.x = l.y = .5; flash(l); }), mk('Đặt thẳng', () => { l.rot = 0; flash(l); }), mk('Giữa ngang', put('x', 0)), mk('Giữa dọc', put('y', 0))),
+        row(mk('Sát trái', put('x', -1)), mk('Sát phải', put('x', 1)), mk('Sát trên', put('y', -1)), mk('Sát dưới', put('y', 1)))];
+    } },
     look: { title: 'Cỡ, độ mờ', build: () => { const l = find(sel); return [
-      slider('Cỡ', l.size, .02, l.type === 'text' ? .4 : 1.5, .005, pct, (v) => { l.size = v; }),
+      slider('Cỡ', l.size, .02, l.type === 'text' ? .4 : 1.5, .005, pct, (v) => { l.size = v; flash(l); }),
       slider('Độ rõ', l.opacity, .1, 1, .05, pct, (v) => { l.opacity = v; }, 1),
-      slider('Xoay', Math.round(l.rot * 180 / Math.PI), -180, 180, 1, (v) => `${v}°`, (v) => { l.rot = v * Math.PI / 180; }, 0),
+      slider('Xoay', Math.round(l.rot * 180 / Math.PI), -180, 180, 1, (v) => `${v}°`, (v) => { l.rot = Math.abs(v) <= 3 ? 0 : v * Math.PI / 180; flash(l); }, 0),
     ]; } },
   };
   function openPanel(p) { pause(); panel = p; $('panel').hidden = false; drawPanel(); $('tools').hidden = true; }
