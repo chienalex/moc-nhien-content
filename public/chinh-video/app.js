@@ -1854,6 +1854,8 @@
 
   /* ---------- Bản APK Android: lưu và chia sẻ qua cầu nối của vỏ app ---------- */
   const APK = window.AndroidBridge || null;
+  // Bản APK chạy không cần mạng, không có website để quay về.
+  if (APK) for (const a of document.querySelectorAll('.to-site')) a.hidden = true;
   const toBase64 = (blob) => new Promise((ok, fail) => { const f = new FileReader(); f.onload = () => ok(f.result.slice(f.result.indexOf(',') + 1)); f.onerror = () => fail(f.error); f.readAsDataURL(blob); });
   async function apkSave() {
     if (result.saved) return true;

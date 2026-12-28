@@ -306,3 +306,11 @@ body.typing #dockMain { position: absolute; inset: 0 0 auto; height: 276px; visi
 .seg.wrap { flex-wrap: wrap; }
 .seg.wrap label { flex: 1 1 30%; }
 .seg input:disabled + span { opacity: .4; }
+/* Về trang chủ website */
+a.to-site { color: inherit; text-decoration: none; }
+.top .to-site { margin-right: auto; color: var(--text-soft); }
+.home-link { position: absolute; left: 12px; top: calc(env(safe-area-inset-top) + 10px); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 14.5px; }
+.home-link:active, .top .to-site:active { background: var(--surface-2); }
+#empty.home > .home-link { position: static; display: flex; width: max-content; margin-bottom: 18px; }
+#empty.home > .home-link[hidden] { display: none; }
+@media (max-width: 380px) { .top .to-site span { display: none; } }
