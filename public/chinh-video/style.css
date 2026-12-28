@@ -43,7 +43,7 @@ body.has #empty { display: none; }
 #busy { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgb(12 16 13 / .75); font-weight: 600; }
 .spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .2); border-top-color: var(--clay-hi); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-#toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 6; padding: 9px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; text-align: center; pointer-events: none; }
+#toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); z-index: 6; padding: 9px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; text-align: center; pointer-events: none; }
 
 /* Dòng thời gian */
 #editor { background: var(--surface); border-top: 1px solid var(--line); }

@@ -459,6 +459,12 @@
     const s = Math.sin(b.rot);
     return { x: b.cx + x * c - y * s, y: b.cy + x * s + y * c };
   }
+  /** Nút × ở góc trên bên trái của lớp đang chọn, luôn nằm trong khung hình. */
+  function closeOf(b) {
+    const h = handleOf({ ...b, w: -b.w, h: -b.h });
+    const m = 15 * pxRatio();
+    return { x: clamp(h.x, m, view.width - m), y: clamp(h.y, m, view.height - m) };
+  }
   function drawSelection() {
     const l = sel?.type === 'layer' && find(sel);
     if (!l || playing || T < l.start || T >= l.end) return;
@@ -479,6 +485,12 @@
     vctx.strokeStyle = '#1a120c';
     vctx.lineWidth = 2 * r;
     vctx.beginPath(); vctx.arc(h.x, h.y, 5.5 * r, -.4, 4.4); vctx.stroke();
+    const x = closeOf(b);
+    const d = 4.5 * r;
+    vctx.fillStyle = '#d13b2e';
+    vctx.beginPath(); vctx.arc(x.x, x.y, 13 * r, 0, 7); vctx.fill();
+    vctx.strokeStyle = '#fff';
+    vctx.beginPath(); vctx.moveTo(x.x - d, x.y - d); vctx.lineTo(x.x + d, x.y + d); vctx.moveTo(x.x + d, x.y - d); vctx.lineTo(x.x - d, x.y + d); vctx.stroke();
   }
 
   const tl = $('tl');
@@ -704,7 +716,11 @@
       if (l && T >= l.start && T < l.end) {
         const b = Render.layerBox(vctx, view.width, view.height, l, media);
         const h = handleOf(b);
-        if (Math.hypot(p.x - h.x, p.y - h.y) < 26 * pxRatio()) g.spin = { cx: b.cx, cy: b.cy, d: Math.hypot(p.x - b.cx, p.y - b.cy) || 1, r: Math.atan2(p.y - b.cy, p.x - b.cx) };
+        const c = closeOf(b);
+        const dc = Math.hypot(p.x - c.x, p.y - c.y);
+        const ds = Math.hypot(p.x - h.x, p.y - h.y);
+        if (dc < 22 * pxRatio() && dc < ds) g.kill = true;
+        else if (ds < 26 * pxRatio()) g.spin = { cx: b.cx, cy: b.cy, d: Math.hypot(p.x - b.cx, p.y - b.cy) || 1, r: Math.atan2(p.y - b.cy, p.x - b.cx) };
       }
       if (!g.spin) {
         const h = hit(p);
@@ -755,7 +771,11 @@
     }
     g = null;
   };
-  view.addEventListener('pointerup', lift);
+  const liftOrKill = (e) => {
+    if (g?.kill && fingers.size === 1 && !g.moved && e.type === 'pointerup') { fingers.clear(); g = null; remove(); return; }
+    lift(e);
+  };
+  view.addEventListener('pointerup', liftOrKill);
   view.addEventListener('pointercancel', lift);
 
   /* ---------- Chọn & thanh công cụ ---------- */
@@ -815,6 +835,7 @@
     const list = { clip: P.clips, layer: P.layers, audio: P.audio }[sel.type];
     if (sel.type === 'clip' && list.length === 1) return toast('Dự án cần ít nhất một đoạn. Bấm dấu cộng để thêm đoạn khác trước khi xóa.');
     list.splice(list.indexOf(find(sel)), 1);
+    toast('Đã xóa. Bấm mũi tên hoàn tác ở trên nếu muốn lấy lại.');
     sel = null;
     closePanel();
     return commit();
@@ -865,17 +886,17 @@
     }
     if (sel.type === 'clip') {
       const isImg = media.get(o.media).kind === 'image';
-      return [back, ['split', 'Tách', split], isImg ? ['clock', 'Thời lượng', open('time')] : ['speed', 'Tốc độ', open('speed')], ...(isImg ? [] : [['volume', 'Âm lượng', open('volume')]]),
+      return [back, del, ['split', 'Tách', split], isImg ? ['clock', 'Thời lượng', open('time')] : ['speed', 'Tốc độ', open('speed')], ...(isImg ? [] : [['volume', 'Âm lượng', open('volume')]]),
         ['filter', 'Bộ lọc', open('filter')], ['adjust', 'Chỉnh màu', open('adjust')], ['trans', 'Chuyển cảnh', open('trans')], ['zoom', 'Phóng to', open('zoom')],
         ['rotate', 'Xoay', () => { o.rot = (o.rot + 90) % 360; commit(); }], ['flip', 'Lật', () => { o[o.rot % 180 ? 'flipY' : 'flipX'] = !o[o.rot % 180 ? 'flipY' : 'flipX']; commit(); }],
-        ['left', 'Sang trái', () => moveClip(-1)], ['right', 'Sang phải', () => moveClip(1)], ['copy', 'Nhân đôi', duplicate], del];
+        ['left', 'Sang trái', () => moveClip(-1)], ['right', 'Sang phải', () => moveClip(1)], ['copy', 'Nhân đôi', duplicate]];
     }
     if (sel.type === 'layer') {
-      return [back, ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
+      return [back, del, ...(o.type === 'text' ? [['text', 'Sửa chữ', () => editText(o)], ['font', 'Kiểu chữ', open('font')], ['color', 'Màu', open('color')]] : []),
         ['anim', 'Hiệu ứng', open('anim')], ['opacity', 'Cỡ, độ mờ', open('look')], ['clock', 'Cả video', () => { o.start = 0; o.end = lay.total; commit(); }],
-        ['layer', 'Lên trên', () => { P.layers.push(...P.layers.splice(P.layers.indexOf(o), 1)); commit(); }], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate], del];
+        ['layer', 'Lên trên', () => { P.layers.push(...P.layers.splice(P.layers.indexOf(o), 1)); commit(); }], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate]];
     }
-    return [back, ['volume', 'Âm lượng', open('music')], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate], del];
+    return [back, del, ['volume', 'Âm lượng', open('music')], ['split', 'Tách', split], ['copy', 'Nhân đôi', duplicate]];
   }
   const selAt = () => { const it = Render.visibleAt(lay, T)[0]; pause(); sel = { type: 'clip', id: it.clip.id }; refresh(); };
   const speedOrTime = () => (media.get(selClip().media).kind === 'image' ? Panels.time : Panels.speed);
