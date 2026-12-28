@@ -54,6 +54,8 @@ app.get('/giong-doc/may/worker', (req, res) => {
   res.set('Cache-Control', 'private, no-cache');
   res.type('js').sendFile(path.join(__dirname, 'tts', 'worker.js'), { cacheControl: false });
 });
+// Bộ giọng cũng đi qua app để luôn tải được từng khúc (Range); hosting trả thẳng thì bỏ qua Range.
+app.use('/giong-doc/may/model', express.static(path.join(__dirname, 'public', 'tts', 'model'), { maxAge: isProd ? '7d' : 0 }));
 app.use('/giong-doc/may', express.static(path.join(__dirname, 'tts'), { maxAge: isProd ? '7d' : 0 }));
 
 app.locals.site = site;

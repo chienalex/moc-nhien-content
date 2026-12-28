@@ -10,7 +10,8 @@ ort.env.wasm.wasmPaths = '/giong-doc/may/vendor/';
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
 
 const CACHE = 'giong-doc-supertonic-3-int8';
-const GOC = '/tts/model/';
+const GOC = '/giong-doc/may/model/';
+const KHOA = '/tts/model/'; // khoá trong bộ nhớ đệm, giữ nguyên để người dùng cũ không phải tải lại
 const TEP = [
   ['duration_predictor.int8.onnx', 3700147],
   ['text_encoder.int8.onnx', 36416150],
@@ -27,13 +28,13 @@ let may = null; // các phiên mô hình đã nạp
 let huy = 0;
 
 async function taiTep(ten, co, bao) {
-  const url = GOC + ten;
+  const url = GOC + ten, khoa = KHOA + ten;
   const kho = await caches.open(CACHE).catch(() => null);
-  const co_san = kho && (await kho.match(url));
+  const co_san = kho && (await kho.match(khoa));
   if (co_san) {
     const buf = await co_san.arrayBuffer();
     if (buf.byteLength === co) { bao(co); return buf; }
-    await kho.delete(url);
+    await kho.delete(khoa);
   }
   // Tải theo từng khúc và tải tiếp từ chỗ dở: hosting đôi khi treo hoặc cắt ngang lượt tải dài.
   const out = new Uint8Array(co);
@@ -72,7 +73,7 @@ async function taiTep(ten, co, bao) {
     }
   }
   // Máy đầy bộ nhớ thì vẫn đọc được, chỉ là lần sau phải tải lại.
-  if (kho) await kho.put(url, new Response(out.slice())).catch(() => {});
+  if (kho) await kho.put(khoa, new Response(out.slice())).catch(() => {});
   return out.buffer;
 }
 
